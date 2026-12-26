@@ -1,30 +1,64 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from 'react';
+import { ChangeEvent, DragEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, Copy, LogOut, RefreshCw, Send } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertCircle,
+  Calendar,
+  CalendarCheck,
+  Camera,
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  LogOut,
+  Mail,
+  MessageCircle,
+  Phone,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Settings,
+  ShieldAlert,
+  Sparkles,
+  Star,
+  Trash2,
+  UploadCloud,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ActivityLog, Appointment, AppointmentStatus, Clinic } from '@/lib/types';
+import { ActivityLog, Appointment, AppointmentStatus, Clinic, UserRole } from '@/lib/types';
 import { addDaysToDate, buildWhatsAppLink, getTodayIST } from '@/lib/utils';
 
 type TabKey = 'overview' | 'add' | 'all' | 'settings';
 
-const badgeClass: Record<AppointmentStatus, string> = {
-  Scheduled: 'bg-slate-200 text-slate-700',
-  Confirmed: 'bg-teal-100 text-teal-800',
-  Rescheduled: 'bg-blue-100 text-blue-800',
-  Postponed: 'bg-violet-100 text-violet-800',
-  Completed: 'bg-emerald-100 text-emerald-800',
-  Cancelled: 'bg-red-100 text-red-700',
+const badgeStyles: Record<AppointmentStatus, string> = {
+  Scheduled: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+  Confirmed: 'bg-teal-50 text-teal-700 ring-1 ring-teal-200',
+  Rescheduled: 'bg-blue-50 text-blue-700 ring-1 ring-blue-200',
+  Postponed: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200',
+  Completed: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+  Cancelled: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
 };
 
 export default function DashboardPage() {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+
   const [tab, setTab] = useState<TabKey>('overview');
+  const [role, setRole] = useState<UserRole | null>(null);
   const [clinic, setClinic] = useState<Clinic | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [setupIssue, setSetupIssue] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
 
   const today = getTodayIST();
@@ -42,14 +76,19 @@ export default function DashboardPage() {
     send_email: true,
     source: 'manual' as 'manual' | 'ocr',
   });
+  const [savingAppt, setSavingAppt] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [photoBase64, setPhotoBase64] = useState('');
   const [photoPreview, setPhotoPreview] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scanSuccess, setScanSuccess] = useState(false);
 
   // Filters & Edit Modal
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [editing, setEditing] = useState<Appointment | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [editDraft, setEditDraft] = useState({
     status: 'Scheduled' as AppointmentStatus,
     appointment_date: '',
@@ -70,52 +109,80 @@ export default function DashboardPage() {
     digest_hour: 8,
   });
 
-  function notify(msg: string, err = false) {
+  const notify = useCallback((msg: string, err = false) => {
     setToast({ msg, err });
-    setTimeout(() => setToast(null), 4000);
-  }
+    window.clearTimeout((window as unknown as { __cfToast?: number }).__cfToast);
+    (window as unknown as { __cfToast?: number }).__cfToast = window.setTimeout(
+      () => setToast(null),
+      4500
+    );
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.push('/login');
-      return;
-    }
+    setSetupIssue(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.push('/login');
+        return;
+      }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, clinic_id')
-      .eq('id', user.id)
-      .single();
+      const { data: profile, error: profErr } = await supabase
+        .from('profiles')
+        .select('role, clinic_id')
+        .eq('id', user.id)
+        .single();
 
-    if (profile?.role === 'super_admin' && !profile.clinic_id) {
-      router.push('/admin');
-      return;
-    }
-    if (!profile?.clinic_id) {
-      notify('No clinic assigned to your account. Contact your SEO agency admin.', true);
-      setLoading(false);
-      return;
-    }
+      if (profErr || !profile) {
+        setSetupIssue(
+          'Aapka account profile database me nahi mila. Kripya Supabase SQL Editor me Super Admin profile query run karein.'
+        );
+        setLoading(false);
+        return;
+      }
 
-    const [{ data: c }, { data: appts }, { data: logRows }] = await Promise.all([
-      supabase.from('clinics').select('*').eq('id', profile.clinic_id).single(),
-      supabase
-        .from('appointments')
-        .select('*')
-        .eq('clinic_id', profile.clinic_id)
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('activity_logs')
-        .select('*')
-        .eq('clinic_id', profile.clinic_id)
-        .order('created_at', { ascending: false })
-        .limit(20),
-    ]);
+      setRole(profile.role as UserRole);
 
-    if (c) {
+      if (profile.role === 'super_admin' && !profile.clinic_id) {
+        router.push('/admin');
+        return;
+      }
+
+      if (!profile.clinic_id) {
+        setSetupIssue(
+          'Is account ke saath koi clinic linked nahi hai. Apne Agency Super Admin panel (/admin) se pehle clinic assign karein.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      const [{ data: c, error: clinicErr }, { data: appts }, { data: logRows }] = await Promise.all([
+        supabase.from('clinics').select('*').eq('id', profile.clinic_id).single(),
+        supabase
+          .from('appointments')
+          .select('*')
+          .eq('clinic_id', profile.clinic_id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('activity_logs')
+          .select('*')
+          .eq('clinic_id', profile.clinic_id)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+
+      if (clinicErr || !c) {
+        setSetupIssue(
+          clinicErr?.message || 'Clinic record load nahi ho paya. Please contact your admin.'
+        );
+        setLoading(false);
+        return;
+      }
+
       setClinic(c);
       setSettingsForm({
         name: c.name || '',
@@ -127,19 +194,26 @@ export default function DashboardPage() {
         gmb_review_link: c.gmb_review_link || '',
         digest_hour: c.digest_hour ?? 8,
       });
+      setAppointments(appts || []);
+      setLogs(logRows || []);
+    } catch (err) {
+      setSetupIssue((err as Error).message || 'Unexpected error while loading dashboard.');
+    } finally {
+      setLoading(false);
     }
-    setAppointments(appts || []);
-    setLogs(logRows || []);
-    setLoading(false);
   }, [router]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  function handlePhotoSelect(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  function processPhotoFile(file: File | undefined) {
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify('Please sirf image file (JPG, PNG, WEBP) select karein.', true);
+      return;
+    }
+    setScanSuccess(false);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const img = new Image();
@@ -155,130 +229,191 @@ export default function DashboardPage() {
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d')?.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', 0.8);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
         setPhotoPreview(compressed);
         setPhotoBase64(compressed.split(',')[1]);
+        notify('Photo ready! Ab "AI Se Auto-Fill Karein" button click karein.');
       };
       img.src = String(ev.target?.result || '');
     };
     reader.readAsDataURL(file);
   }
 
+  function handlePhotoSelect(e: ChangeEvent<HTMLInputElement>) {
+    processPhotoFile(e.target.files?.[0]);
+    e.target.value = '';
+  }
+
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragging(false);
+    processPhotoFile(e.dataTransfer.files?.[0]);
+  }
+
+  function clearPhoto() {
+    setPhotoPreview('');
+    setPhotoBase64('');
+    setScanSuccess(false);
+  }
+
   async function runPhotoScan() {
-    if (!photoBase64) return;
-    setScanning(true);
-    const res = await fetch('/api/ocr', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ base64Data: photoBase64, mimeType: 'image/jpeg' }),
-    });
-    const json = await res.json();
-    setScanning(false);
-    if (!res.ok) {
-      notify(json.error || 'Photo scan failed', true);
+    if (!photoBase64) {
+      notify('Pehle register ya prescription ki photo upload karein.', true);
       return;
     }
-    const d = json.data || {};
-    setForm((prev) => ({
-      ...prev,
-      patient_name: d.patientName || prev.patient_name,
-      phone: d.phone || prev.phone,
-      email: d.email || prev.email,
-      appointment_date: d.appointmentDate || prev.appointment_date,
-      appointment_time: d.appointmentTime || prev.appointment_time,
-      reason: d.reason || prev.reason,
-      follow_up_days: d.followUpDays ? String(d.followUpDays) : prev.follow_up_days,
-      notes: d.notes || prev.notes,
-      source: 'ocr',
-    }));
-    notify('AI ne details auto-fill kar di! Verify karke Save dabayein.');
+    setScanning(true);
+    setScanSuccess(false);
+    try {
+      const res = await fetch('/api/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base64Data: photoBase64, mimeType: 'image/jpeg' }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        notify(json.error || 'Photo scan failed', true);
+        return;
+      }
+      const d = json.data || {};
+      setForm((prev) => ({
+        ...prev,
+        patient_name: d.patientName || prev.patient_name,
+        phone: d.phone || prev.phone,
+        email: d.email || prev.email,
+        appointment_date: d.appointmentDate || prev.appointment_date,
+        appointment_time: d.appointmentTime || prev.appointment_time,
+        reason: d.reason || prev.reason,
+        follow_up_days: d.followUpDays ? String(d.followUpDays) : prev.follow_up_days,
+        notes: d.notes || prev.notes,
+        source: 'ocr',
+      }));
+      setScanSuccess(true);
+      notify('AI ne details auto-fill kar di! Check karke Save Appointment dabayein.');
+    } catch (err) {
+      notify((err as Error).message || 'Network error while scanning photo.', true);
+    } finally {
+      setScanning(false);
+    }
   }
 
   async function saveNewAppointment(e: FormEvent) {
     e.preventDefault();
-    if (!clinic) return;
-    const supabase = createClient();
-    const days = parseInt(form.follow_up_days, 10) || 0;
-    const followUpDue = days > 0 ? addDaysToDate(form.appointment_date, days) : null;
-
-    const { data: inserted, error } = await supabase
-      .from('appointments')
-      .insert({
-        clinic_id: clinic.id,
-        patient_name: form.patient_name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        appointment_date: form.appointment_date,
-        appointment_time: form.appointment_time || '10:30',
-        reason: form.reason.trim(),
-        status: 'Scheduled',
-        follow_up_days: days > 0 ? days : null,
-        follow_up_due_date: followUpDue,
-        notes: form.notes.trim(),
-        source: form.source,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      notify(error.message, true);
+    if (!clinic) {
+      notify(
+        'Koi clinic loaded nahi hai. Pehle Admin Panel (/admin) se clinic create karke login karein.',
+        true
+      );
+      return;
+    }
+    if (!form.patient_name.trim()) {
+      notify('Patient Name zaroori hai.', true);
       return;
     }
 
-    await supabase.from('activity_logs').insert({
-      clinic_id: clinic.id,
-      action: form.source === 'ocr' ? 'OCR_ENTRY' : 'MANUAL_ENTRY',
-      appointment_id: inserted.id,
-      details: `Added ${inserted.patient_name} for ${inserted.appointment_date}${days ? ` (Follow-up: ${days}d)` : ''}`,
-    });
+    setSavingAppt(true);
+    try {
+      const supabase = createClient();
+      const days = parseInt(form.follow_up_days, 10) || 0;
+      const followUpDue = days > 0 ? addDaysToDate(form.appointment_date, days) : null;
 
-    if (form.send_email && form.email.trim()) {
-      await fetch('/api/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'status', appointmentId: inserted.id, label: 'Appointment Booked' }),
+      const { data: inserted, error } = await supabase
+        .from('appointments')
+        .insert({
+          clinic_id: clinic.id,
+          patient_name: form.patient_name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim(),
+          appointment_date: form.appointment_date,
+          appointment_time: form.appointment_time || '10:30',
+          reason: form.reason.trim(),
+          status: 'Scheduled',
+          follow_up_days: days > 0 ? days : null,
+          follow_up_due_date: followUpDue,
+          notes: form.notes.trim(),
+          source: form.source,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        notify(`Save error: ${error.message}`, true);
+        return;
+      }
+
+      await supabase.from('activity_logs').insert({
+        clinic_id: clinic.id,
+        action: form.source === 'ocr' ? 'OCR_ENTRY' : 'MANUAL_ENTRY',
+        appointment_id: inserted.id,
+        details: `Added ${inserted.patient_name} for ${inserted.appointment_date}${
+          days ? ` (Follow-up: ${days}d)` : ''
+        }`,
       });
-    }
 
-    notify('Appointment save ho gaya!');
-    setForm({
-      patient_name: '',
-      phone: '',
-      email: '',
-      appointment_date: today,
-      appointment_time: '10:30',
-      reason: '',
-      follow_up_days: '',
-      notes: '',
-      send_email: true,
-      source: 'manual',
-    });
-    setPhotoBase64('');
-    setPhotoPreview('');
-    setTab('overview');
-    loadData();
+      if (form.send_email && form.email.trim()) {
+        const emailRes = await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'status',
+            appointmentId: inserted.id,
+            label: 'Appointment Booked',
+          }),
+        });
+        if (!emailRes.ok) {
+          notify('Appointment saved! (Confirmation email send nahi ho paya — Resend key check karein.)');
+        } else {
+          notify('Appointment save aur confirmation email send ho gaya!');
+        }
+      } else {
+        notify('Appointment successfully save ho gaya!');
+      }
+
+      setForm({
+        patient_name: '',
+        phone: '',
+        email: '',
+        appointment_date: today,
+        appointment_time: '10:30',
+        reason: '',
+        follow_up_days: '',
+        notes: '',
+        send_email: true,
+        source: 'manual',
+      });
+      clearPhoto();
+      setTab('overview');
+      await loadData();
+    } catch (err) {
+      notify((err as Error).message || 'Could not save appointment.', true);
+    } finally {
+      setSavingAppt(false);
+    }
   }
 
   async function quickStatus(a: Appointment, status: AppointmentStatus) {
-    const supabase = createClient();
-    const { error } = await supabase.from('appointments').update({ status }).eq('id', a.id);
-    if (error) return notify(error.message, true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from('appointments').update({ status }).eq('id', a.id);
+      if (error) return notify(error.message, true);
 
-    await supabase.from('activity_logs').insert({
-      clinic_id: a.clinic_id,
-      action: 'STATUS_UPDATE',
-      appointment_id: a.id,
-      details: `${a.patient_name} -> ${status}`,
-    });
-    if (a.email) {
-      await fetch('/api/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'status', appointmentId: a.id, label: status }),
+      await supabase.from('activity_logs').insert({
+        clinic_id: a.clinic_id,
+        action: 'STATUS_UPDATE',
+        appointment_id: a.id,
+        details: `${a.patient_name} -> ${status}`,
       });
+      if (a.email) {
+        await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'status', appointmentId: a.id, label: status }),
+        });
+      }
+      notify(`Status updated: ${status}`);
+      loadData();
+    } catch (err) {
+      notify((err as Error).message, true);
     }
-    notify(`Status updated: ${status}`);
-    loadData();
   }
 
   async function markVisited(a: Appointment) {
@@ -293,10 +428,14 @@ export default function DashboardPage() {
   }
 
   async function triggerEmail(type: 'followup' | 'review' | 'digest', appointmentId?: string) {
+    if (!clinic) {
+      notify('Koi clinic loaded nahi hai.', true);
+      return;
+    }
     const res = await fetch('/api/email/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, appointmentId, clinicId: clinic?.id }),
+      body: JSON.stringify({ type, appointmentId, clinicId: clinic.id }),
     });
     const json = await res.json();
     notify(json.message || json.error || 'Done', !res.ok);
@@ -316,26 +455,31 @@ export default function DashboardPage() {
 
   async function saveEdit() {
     if (!editing) return;
-    const supabase = createClient();
-    const days = parseInt(editDraft.follow_up_days, 10) || 0;
-    const due = days > 0 ? addDaysToDate(editDraft.appointment_date, days) : null;
+    setSavingEdit(true);
+    try {
+      const supabase = createClient();
+      const days = parseInt(editDraft.follow_up_days, 10) || 0;
+      const due = days > 0 ? addDaysToDate(editDraft.appointment_date, days) : null;
 
-    const { error } = await supabase
-      .from('appointments')
-      .update({
-        status: editDraft.status,
-        appointment_date: editDraft.appointment_date,
-        appointment_time: editDraft.appointment_time,
-        follow_up_days: days > 0 ? days : null,
-        follow_up_due_date: due,
-        notes: editDraft.notes,
-      })
-      .eq('id', editing.id);
+      const { error } = await supabase
+        .from('appointments')
+        .update({
+          status: editDraft.status,
+          appointment_date: editDraft.appointment_date,
+          appointment_time: editDraft.appointment_time,
+          follow_up_days: days > 0 ? days : null,
+          follow_up_due_date: due,
+          notes: editDraft.notes,
+        })
+        .eq('id', editing.id);
 
-    if (error) return notify(error.message, true);
-    setEditing(null);
-    notify('Appointment updated!');
-    loadData();
+      if (error) return notify(error.message, true);
+      setEditing(null);
+      notify('Appointment updated!');
+      loadData();
+    } finally {
+      setSavingEdit(false);
+    }
   }
 
   async function deleteAppt(a: Appointment) {
@@ -349,12 +493,20 @@ export default function DashboardPage() {
 
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
-    if (!clinic) return;
-    const supabase = createClient();
-    const { error } = await supabase.from('clinics').update(settingsForm).eq('id', clinic.id);
-    if (error) return notify(error.message, true);
-    notify('Clinic settings saved!');
-    loadData();
+    if (!clinic) {
+      notify('Koi clinic loaded nahi hai. Pehle /admin se clinic assign karein.', true);
+      return;
+    }
+    setSavingSettings(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from('clinics').update(settingsForm).eq('id', clinic.id);
+      if (error) return notify(error.message, true);
+      notify('Clinic settings saved!');
+      loadData();
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
   async function logout() {
@@ -379,7 +531,11 @@ export default function DashboardPage() {
 
   const upcoming = appointments
     .filter((a) => a.appointment_date > today && a.status !== 'Cancelled' && a.status !== 'Completed')
-    .sort((a, b) => `${a.appointment_date} ${a.appointment_time}`.localeCompare(`${b.appointment_date} ${b.appointment_time}`));
+    .sort((a, b) =>
+      `${a.appointment_date} ${a.appointment_time}`.localeCompare(
+        `${b.appointment_date} ${b.appointment_time}`
+      )
+    );
 
   const filteredAll = appointments.filter((a) => {
     if (statusFilter && a.status !== statusFilter) return false;
@@ -403,25 +559,54 @@ export default function DashboardPage() {
     return (
       <div
         key={a.id}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
+        className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-teal-200 hover:shadow-sm"
       >
-        <div className="min-w-[240px] flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-900">{a.patient_name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeClass[a.status]}`}>
-              {a.status}
-            </span>
+        <div className="flex min-w-[240px] flex-1 items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-50 to-emerald-100 text-sm font-extrabold text-teal-800">
+            {(a.patient_name || 'P').slice(0, 1).toUpperCase()}
           </div>
-          <div className="mt-1 text-xs leading-relaxed text-slate-600">
-            {a.phone || '-'} {a.email ? `• ${a.email}` : ''}
-            <br />
-            <b>{a.appointment_date}</b> {a.appointment_time} {a.reason ? `• ${a.reason}` : ''}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-slate-900">{a.patient_name}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeStyles[a.status]}`}>
+                {a.status}
+              </span>
+              {a.source === 'ocr' && (
+                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-200">
+                  AI Scan
+                </span>
+              )}
+              {a.source === 'public_booking' && (
+                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">
+                  GMB Link
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                <Calendar className="h-3.5 w-3.5 text-teal-600" /> {a.appointment_date}
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                <Clock className="h-3.5 w-3.5 text-teal-600" /> {a.appointment_time}
+              </span>
+              {a.phone && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="h-3 w-3" /> {a.phone}
+                </span>
+              )}
+              {a.email && (
+                <span className="inline-flex items-center gap-1 truncate">
+                  <Mail className="h-3 w-3" /> {a.email}
+                </span>
+              )}
+            </div>
+            {a.reason && <div className="mt-1 text-xs text-slate-600">{a.reason}</div>}
             {a.follow_up_due_date && (
-              <>
-                <br />
-                Follow-up Due: <b>{a.follow_up_due_date}</b> (Email: {a.follow_up_sent ? 'Sent' : 'Pending'}, Visited:{' '}
-                {a.patient_visited_followup ? 'YES' : 'NO'})
-              </>
+              <div className="mt-1.5 inline-flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200/70">
+                <span>Follow-up Due: <b>{a.follow_up_due_date}</b></span>
+                <span>• Email: {a.follow_up_sent ? 'Sent' : 'Pending'}</span>
+                <span>• Visited: {a.patient_visited_followup ? 'YES' : 'NO'}</span>
+              </div>
             )}
           </div>
         </div>
@@ -429,43 +614,72 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-1.5">
           {mode === 'followup' ? (
             <>
-              <button onClick={() => markVisited(a)} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white">
-                Mark Visited
+              <button
+                onClick={() => markVisited(a)}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <UserCheck className="h-3.5 w-3.5" /> Mark Visited
               </button>
               {a.email && (
-                <button onClick={() => triggerEmail('followup', a.id)} className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white">
-                  Send Email
+                <button
+                  onClick={() => triggerEmail('followup', a.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  <Mail className="h-3.5 w-3.5" /> Send Email
                 </button>
               )}
               {waHref && (
-                <a href={waHref} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white">
-                  WhatsApp
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                 </a>
               )}
-              <button onClick={() => openEdit(a, 'Rescheduled')} className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+              <button
+                onClick={() => openEdit(a, 'Rescheduled')}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
                 Book Again
               </button>
             </>
           ) : (
             <>
               {a.status !== 'Confirmed' && a.status !== 'Completed' && (
-                <button onClick={() => quickStatus(a, 'Confirmed')} className="rounded-lg bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white">
+                <button
+                  onClick={() => quickStatus(a, 'Confirmed')}
+                  className="rounded-lg bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                >
                   Confirm
                 </button>
               )}
-              <button onClick={() => openEdit(a, 'Rescheduled')} className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+              <button
+                onClick={() => openEdit(a, 'Rescheduled')}
+                className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+              >
                 Reschedule
               </button>
-              <button onClick={() => openEdit(a, 'Postponed')} className="rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+              <button
+                onClick={() => openEdit(a, 'Postponed')}
+                className="rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
+              >
                 Postpone
               </button>
               {a.status !== 'Cancelled' && (
-                <button onClick={() => quickStatus(a, 'Cancelled')} className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+                <button
+                  onClick={() => quickStatus(a, 'Cancelled')}
+                  className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                >
                   Cancel
                 </button>
               )}
               {a.status !== 'Completed' ? (
-                <button onClick={() => quickStatus(a, 'Completed')} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+                <button
+                  onClick={() => quickStatus(a, 'Completed')}
+                  className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
                   Done
                 </button>
               ) : (
@@ -473,12 +687,20 @@ export default function DashboardPage() {
                 !a.review_sent && (
                   <>
                     {a.email && (
-                      <button onClick={() => triggerEmail('review', a.id)} className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white">
-                        GMB Review
+                      <button
+                        onClick={() => triggerEmail('review', a.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
+                      >
+                        <Star className="h-3.5 w-3.5" /> GMB Review
                       </button>
                     )}
                     {revWaHref && (
-                      <a href={revWaHref} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+                      <a
+                        href={revWaHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700"
+                      >
                         Review WA
                       </a>
                     )}
@@ -486,8 +708,13 @@ export default function DashboardPage() {
                 )
               )}
               {waHref && (
-                <a href={waHref} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white">
-                  WhatsApp
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> WA
                 </a>
               )}
             </>
@@ -498,103 +725,226 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="sticky top-0 z-20 bg-teal-700 text-white shadow-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3.5">
-          <div>
-            <h1 className="text-lg font-bold">{clinic?.name || 'Clinic Dashboard'}</h1>
-            <p className="text-xs text-teal-100">
-              {clinic?.doctor_name || 'Doctor'} • Today: {today}
-            </p>
+    <div className="min-h-screen bg-slate-50">
+      {/* Modern Gradient Top Bar */}
+      <header className="sticky top-0 z-20 border-b border-teal-900/10 bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold ring-1 ring-white/25">
+              {(clinic?.name || 'C').slice(0, 1).toUpperCase()}
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
+                {clinic?.name || 'ClinicFlow Dashboard'}
+              </h1>
+              <p className="text-xs text-teal-100">
+                {clinic?.doctor_name || 'Doctor'} • Today: {today}
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={loadData} className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25">
+
+          <div className="flex flex-wrap items-center gap-2">
+            {role === 'super_admin' && (
+              <Link
+                href="/admin"
+                className="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+              >
+                Admin Panel
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setTab('add')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-teal-900 shadow-xs hover:bg-teal-50"
+            >
+              <Plus className="h-3.5 w-3.5" /> New Appointment
+            </button>
+            <button
+              type="button"
+              onClick={loadData}
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+            >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
-            <button onClick={logout} className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25">
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+            >
               <LogOut className="h-3.5 w-3.5" /> Logout
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 space-y-5">
-        <div className="flex flex-wrap gap-2">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+        {/* Setup Issue Alert (Never silently fail!) */}
+        {setupIssue && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 shadow-xs">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <div>
+                <div className="text-sm font-bold">Setup Required</div>
+                <p className="mt-0.5 text-xs text-amber-800">{setupIssue}</p>
+              </div>
+            </div>
+            <Link
+              href="/admin"
+              className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
+            >
+              Open Super Admin (/admin)
+            </Link>
+          </div>
+        )}
+
+        {/* Modern Segmented Tab Bar */}
+        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs w-fit">
           {(
             [
-              ['overview', 'Today & Follow-Ups'],
-              ['add', '+ Add / Photo Scan'],
-              ['all', 'All Patients'],
-              ['settings', 'Settings & GMB Link'],
-            ] as Array<[TabKey, string]>
-          ).map(([key, label]) => (
+              ['overview', 'Today & Follow-Ups', CalendarCheck],
+              ['add', 'Add / Photo Scan', Camera],
+              ['all', 'All Patients', Users],
+              ['settings', 'Settings & GMB', Settings],
+            ] as Array<[TabKey, string, typeof CalendarCheck]>
+          ).map(([key, label, Icon]) => (
             <button
               key={key}
+              type="button"
               onClick={() => setTab(key)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold border ${
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
                 tab === key
-                  ? 'border-teal-700 bg-teal-700 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
+              <Icon className="h-3.5 w-3.5" />
               {label}
+              {key === 'overview' && followUpsDue.length > 0 && (
+                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {followUpsDue.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-            Loading clinic data...
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-14 text-slate-500">
+            <Loader2 className="h-7 w-7 animate-spin text-teal-600" />
+            <p className="mt-3 text-sm font-medium">Loading clinic dashboard...</p>
           </div>
         ) : (
           <>
+            {/* OVERVIEW TAB */}
             {tab === 'overview' && (
               <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <div className="text-2xl font-extrabold text-teal-700">{todayAppointments.length}</div>
-                    <div className="text-xs text-slate-500">Aaj ke Appointments</div>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <div className="text-2xl font-extrabold text-amber-600">{followUpsDue.length}</div>
-                    <div className="text-xs text-slate-500">Follow-Ups Due / Overdue</div>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <div className="text-2xl font-extrabold text-teal-700">
-                      {appointments.filter((a) => a.status === 'Confirmed').length}
-                    </div>
-                    <div className="text-xs text-slate-500">Confirmed</div>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <div className="text-2xl font-extrabold text-emerald-700">
-                      {appointments.filter((a) => a.status === 'Completed').length}
-                    </div>
-                    <div className="text-xs text-slate-500">Completed</div>
-                  </div>
+                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                  {[
+                    {
+                      label: 'Aaj ke Appointments',
+                      value: todayAppointments.length,
+                      icon: Calendar,
+                      tone: 'bg-teal-50 text-teal-700',
+                      num: 'text-teal-800',
+                    },
+                    {
+                      label: 'Follow-Ups Due / Overdue',
+                      value: followUpsDue.length,
+                      icon: AlertCircle,
+                      tone: 'bg-amber-50 text-amber-600',
+                      num: 'text-amber-700',
+                    },
+                    {
+                      label: 'Confirmed',
+                      value: appointments.filter((a) => a.status === 'Confirmed').length,
+                      icon: CheckCircle2,
+                      tone: 'bg-blue-50 text-blue-600',
+                      num: 'text-blue-700',
+                    },
+                    {
+                      label: 'Completed Visits',
+                      value: appointments.filter((a) => a.status === 'Completed').length,
+                      icon: UserCheck,
+                      tone: 'bg-emerald-50 text-emerald-600',
+                      num: 'text-emerald-700',
+                    },
+                  ].map((k) => {
+                    const Icon = k.icon;
+                    return (
+                      <div
+                        key={k.label}
+                        className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+                      >
+                        <div>
+                          <div className={`text-3xl font-extrabold ${k.num}`}>{k.value}</div>
+                          <div className="mt-0.5 text-xs font-medium text-slate-500">{k.label}</div>
+                        </div>
+                        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${k.tone}`}>
+                          <Icon className="h-5 w-5" />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-                  <h2 className="text-base font-bold text-slate-900">Aaj Ke Appointments ({today})</h2>
+                <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-bold text-slate-900">
+                      Aaj Ke Appointments <span className="text-xs font-medium text-slate-400">({today})</span>
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setTab('add')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Patient
+                    </button>
+                  </div>
                   {todayAppointments.length === 0 ? (
-                    <p className="text-sm text-slate-500">Aaj koi appointment nahi hai.</p>
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center">
+                      <CalendarCheck className="h-8 w-8 text-slate-300" />
+                      <p className="mt-2 text-sm font-semibold text-slate-700">Aaj koi appointment nahi hai</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Photo scan se ya manual form se pehla appointment add karein.
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTab('add')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+                        >
+                          <Camera className="h-3.5 w-3.5" /> Photo Scan / Add
+                        </button>
+                      </div>
+                    </div>
                   ) : (
                     todayAppointments.map((a) => renderCard(a, 'today'))
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 space-y-3">
-                  <h2 className="text-base font-bold text-amber-900">Follow-Ups Due / Overdue (Abhi tak visit nahi kiye)</h2>
+                <section className="space-y-3 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/80 to-orange-50/30 p-5 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-base font-bold text-amber-900">
+                      <AlertCircle className="h-4 w-4 text-amber-600" />
+                      Follow-Ups Due / Overdue
+                    </h2>
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      {followUpsDue.length} pending
+                    </span>
+                  </div>
                   {followUpsDue.length === 0 ? (
-                    <p className="text-sm text-slate-500">Koi overdue follow-up nahi hai!</p>
+                    <p className="text-xs text-amber-900/70">
+                      Koi overdue follow-up nahi hai — sabhi patients updated hain!
+                    </p>
                   ) : (
                     followUpsDue.map((a) => renderCard(a, 'followup'))
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                   <h2 className="text-base font-bold text-slate-900">Upcoming Appointments</h2>
                   {upcoming.length === 0 ? (
-                    <p className="text-sm text-slate-500">Koi upcoming appointment nahi hai.</p>
+                    <p className="text-xs text-slate-500">Koi upcoming appointment scheduled nahi hai.</p>
                   ) : (
                     upcoming.slice(0, 12).map((a) => renderCard(a, 'upcoming'))
                   )}
@@ -602,44 +952,155 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {/* ADD / PHOTO SCAN TAB */}
             {tab === 'add' && (
-              <div className="space-y-5">
-                <section className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Camera className="h-4 w-4 text-teal-700" /> Photo Upload Se Auto-Fill (AI OCR)
-                  </h2>
-                  <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-                    <p className="mb-3 text-xs text-slate-600">
-                      Register, appointment slip ya prescription ki photo upload karein — AI form auto-fill kar dega.
-                    </p>
-                    <input type="file" accept="image/*" onChange={handlePhotoSelect} className="text-xs" />
-                    {photoPreview && (
-                      <div className="mt-3">
-                        <img src={photoPreview} alt="Upload preview" className="mx-auto max-h-56 rounded-lg border" />
+              <div className="grid gap-5 lg:grid-cols-12">
+                {/* Prominent Modern Photo OCR Card */}
+                <section className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs h-fit">
+                  <div className="flex items-center justify-between">
+                    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                      <Sparkles className="h-4 w-4 text-teal-600" /> AI Photo Scan (OCR)
+                    </h2>
+                    <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 ring-1 ring-teal-200">
+                      Gemini AI
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Register, appointment slip ya prescription ki photo upload karein — form automatically bhar jayega.
+                  </p>
+
+                  {/* Hidden File Inputs */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                  />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                  />
+
+                  {/* Big Visual Dropzone */}
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={handleDrop}
+                    onClick={() => !photoPreview && fileInputRef.current?.click()}
+                    className={`mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${
+                      dragging
+                        ? 'border-teal-600 bg-teal-50'
+                        : photoPreview
+                          ? 'border-teal-200 bg-slate-50'
+                          : 'cursor-pointer border-slate-300 bg-slate-50 hover:border-teal-500 hover:bg-teal-50/40'
+                    }`}
+                  >
+                    {photoPreview ? (
+                      <div className="relative w-full">
+                        <img
+                          src={photoPreview}
+                          alt="Uploaded prescription preview"
+                          className="mx-auto max-h-64 rounded-xl border border-slate-200 object-contain shadow-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            clearPhoto();
+                          }}
+                          className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-red-600"
+                          title="Remove photo"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
+                    ) : (
+                      <>
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
+                          <UploadCloud className="h-7 w-7" />
+                        </div>
+                        <p className="mt-3 text-sm font-bold text-slate-800">
+                          Click karke photo select karein
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          ya image yahan drag &amp; drop karein (JPG, PNG, WEBP)
+                        </p>
+                      </>
                     )}
+                  </div>
+
+                  {/* Unmistakable Photo Action Buttons */}
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      disabled={!photoBase64 || scanning}
-                      onClick={runPhotoScan}
-                      className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
                     >
-                      {scanning ? 'Scanning photo...' : 'AI Se Photo Read Karein'}
+                      <ImagePlus className="h-4 w-4 text-teal-700" /> Choose Photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                      <Camera className="h-4 w-4 text-teal-700" /> Use Camera
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    disabled={!photoBase64 || scanning}
+                    onClick={runPhotoScan}
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:from-teal-800 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {scanning ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> AI Photo Read Kar Raha Hai...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" /> AI Se Auto-Fill Karein
+                      </>
+                    )}
+                  </button>
+
+                  {scanSuccess && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Details auto-fill ho gayi! Right side me verify karke Save karein.
+                    </div>
+                  )}
                 </section>
 
-                <form onSubmit={saveNewAppointment} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-                  <h2 className="text-base font-bold text-slate-900">New Appointment / Manual Entry</h2>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
+                {/* Manual / Auto-Filled Form */}
+                <form
+                  onSubmit={saveNewAppointment}
+                  className="lg:col-span-7 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                >
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">New Appointment Entry</h2>
+                    <p className="text-xs text-slate-500">
+                      Follow-up days set karne par system automatic reminder bhejega agar patient visit nahi kare.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
                       <label className="mb-1 block text-xs font-bold text-slate-700">Patient Name *</label>
                       <input
                         required
                         value={form.patient_name}
                         onChange={(e) => setForm({ ...form, patient_name: e.target.value })}
-                        placeholder="Rahul Verma"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="e.g., Rahul Verma"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -648,7 +1109,7 @@ export default function DashboardPage() {
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                         placeholder="9876543210"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -658,7 +1119,7 @@ export default function DashboardPage() {
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                         placeholder="patient@gmail.com"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -668,7 +1129,7 @@ export default function DashboardPage() {
                         required
                         value={form.appointment_date}
                         onChange={(e) => setForm({ ...form, appointment_date: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -677,179 +1138,245 @@ export default function DashboardPage() {
                         type="time"
                         value={form.appointment_time}
                         onChange={(e) => setForm({ ...form, appointment_time: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Follow-Up After (Days)</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={form.follow_up_days}
-                        onChange={(e) => setForm({ ...form, follow_up_days: e.target.value })}
-                        placeholder="e.g., 15"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                      <div className="mt-1.5 flex gap-1.5">
-                        {['0', '7', '15', '30'].map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => setForm({ ...form, follow_up_days: d === '0' ? '' : d })}
-                            className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold hover:bg-slate-300"
-                          >
-                            {d === '0' ? 'None' : `${d}d`}
-                          </button>
-                        ))}
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Follow-Up After (Days)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          value={form.follow_up_days}
+                          onChange={(e) => setForm({ ...form, follow_up_days: e.target.value })}
+                          placeholder="e.g., 15"
+                          className="w-36 rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                        />
+                        {['0', '7', '15', '30'].map((d) => {
+                          const active = (d === '0' && !form.follow_up_days) || form.follow_up_days === d;
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              onClick={() => setForm({ ...form, follow_up_days: d === '0' ? '' : d })}
+                              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                                active
+                                  ? 'bg-teal-700 text-white'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {d === '0' ? 'No Follow-up' : `${d} Days`}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-bold text-slate-700">Reason / Consultation</label>
+                      <input
+                        value={form.reason}
+                        onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                        placeholder="Dental checkup / Skin consultation / Fever"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-bold text-slate-700">Notes</label>
+                      <textarea
+                        rows={2}
+                        value={form.notes}
+                        onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                        placeholder="Doctor instructions, medicine notes..."
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">Reason</label>
-                    <input
-                      value={form.reason}
-                      onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                      placeholder="Dental checkup / Skin consultation"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">Notes</label>
-                    <textarea
-                      rows={2}
-                      value={form.notes}
-                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <label className="flex items-center gap-2 text-xs text-slate-700">
+
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
                     <input
                       type="checkbox"
                       checked={form.send_email}
                       onChange={(e) => setForm({ ...form, send_email: e.target.checked })}
+                      className="h-4 w-4 accent-teal-700"
                     />
                     Patient ko confirmation email bhi bhejein (agar email diya hai)
                   </label>
+
                   <button
                     type="submit"
-                    className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
+                    disabled={savingAppt}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-60 sm:w-auto"
                   >
-                    Save Appointment
+                    {savingAppt ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" /> Save Appointment
+                      </>
+                    )}
                   </button>
                 </form>
               </div>
             )}
 
+            {/* ALL PATIENTS TAB */}
             {tab === 'all' && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-slate-900">All Patients ({filteredAll.length})</h2>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">
+                    All Patients <span className="text-slate-400">({filteredAll.length})</span>
+                  </h2>
                   <div className="flex flex-wrap gap-2">
-                    <input
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search name / phone / email"
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-                    />
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search name, phone, email..."
+                        className="rounded-xl border border-slate-300 py-2 pl-8 pr-3 text-xs outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                      />
+                    </div>
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-teal-600"
                     >
                       <option value="">All Status</option>
-                      {['Scheduled', 'Confirmed', 'Rescheduled', 'Postponed', 'Completed', 'Cancelled'].map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
+                      {['Scheduled', 'Confirmed', 'Rescheduled', 'Postponed', 'Completed', 'Cancelled'].map(
+                        (s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        )
+                      )}
                     </select>
                   </div>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b bg-slate-50 text-slate-600">
-                        <th className="p-2.5">Patient</th>
-                        <th className="p-2.5">Date &amp; Time</th>
-                        <th className="p-2.5">Status</th>
-                        <th className="p-2.5">Follow-Up</th>
-                        <th className="p-2.5">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredAll.map((a) => (
-                        <tr key={a.id} className="border-b border-slate-100">
-                          <td className="p-2.5">
-                            <div className="font-bold text-slate-900">{a.patient_name}</div>
-                            <div className="text-slate-500">{a.phone || '-'}</div>
-                            <div className="text-slate-500">{a.email || ''}</div>
-                          </td>
-                          <td className="p-2.5">
-                            {a.appointment_date}
-                            <div className="text-slate-500">{a.appointment_time}</div>
-                          </td>
-                          <td className="p-2.5">
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeClass[a.status]}`}>
-                              {a.status}
-                            </span>
-                          </td>
-                          <td className="p-2.5">
-                            {a.follow_up_due_date ? (
-                              <>
-                                <div>{a.follow_up_due_date}</div>
-                                <div className="text-slate-500">
-                                  Sent: {a.follow_up_sent ? 'YES' : 'NO'} | Visited: {a.patient_visited_followup ? 'YES' : 'NO'}
-                                </div>
-                              </>
-                            ) : (
-                              '-'
-                            )}
-                          </td>
-                          <td className="p-2.5 space-x-1.5 whitespace-nowrap">
-                            <button onClick={() => openEdit(a)} className="rounded bg-blue-600 px-2 py-1 font-semibold text-white">
-                              Edit
-                            </button>
-                            <button onClick={() => deleteAppt(a)} className="rounded bg-red-600 px-2 py-1 font-semibold text-white">
-                              Delete
-                            </button>
-                          </td>
+                {filteredAll.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10 text-center text-xs text-slate-500">
+                    Koi patient record nahi mila.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                          <th className="rounded-tl-lg p-3 font-bold">Patient</th>
+                          <th className="p-3 font-bold">Date &amp; Time</th>
+                          <th className="p-3 font-bold">Status</th>
+                          <th className="p-3 font-bold">Follow-Up</th>
+                          <th className="rounded-tr-lg p-3 font-bold text-right">Actions</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {filteredAll.map((a) => (
+                          <tr key={a.id} className="border-b border-slate-100 hover:bg-slate-50/70">
+                            <td className="p-3">
+                              <div className="font-bold text-slate-900">{a.patient_name}</div>
+                              <div className="text-slate-500">{a.phone || '-'}</div>
+                              {a.email && <div className="text-slate-500">{a.email}</div>}
+                            </td>
+                            <td className="p-3">
+                              <div className="font-medium text-slate-800">{a.appointment_date}</div>
+                              <div className="text-slate-500">{a.appointment_time}</div>
+                            </td>
+                            <td className="p-3">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeStyles[a.status]}`}
+                              >
+                                {a.status}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              {a.follow_up_due_date ? (
+                                <>
+                                  <div className="font-medium text-slate-800">{a.follow_up_due_date}</div>
+                                  <div className="text-slate-500">
+                                    Email: {a.follow_up_sent ? 'Sent' : 'Pending'} • Visited:{' '}
+                                    {a.patient_visited_followup ? 'YES' : 'NO'}
+                                  </div>
+                                </>
+                              ) : (
+                                <span className="text-slate-400">-</span>
+                              )}
+                            </td>
+                            <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                              <button
+                                onClick={() => openEdit(a)}
+                                className="rounded-lg bg-blue-600 px-2.5 py-1.5 font-semibold text-white hover:bg-blue-700"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => deleteAppt(a)}
+                                className="inline-flex items-center rounded-lg bg-rose-600 p-1.5 text-white hover:bg-rose-700"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
+            {/* SETTINGS & GMB TAB */}
             {tab === 'settings' && (
               <div className="space-y-5">
                 {publicBookingUrl && (
-                  <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-emerald-50 p-4">
                     <div>
-                      <div className="text-xs font-bold text-teal-900">Your GMB Public Booking Link</div>
-                      <div className="text-sm font-medium text-teal-800 break-all">{publicBookingUrl}</div>
+                      <div className="text-xs font-bold uppercase tracking-wide text-teal-800">
+                        Your GMB Public Booking Link
+                      </div>
+                      <div className="mt-0.5 break-all text-sm font-semibold text-teal-950">
+                        {publicBookingUrl}
+                      </div>
                     </div>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(publicBookingUrl);
-                        notify('Booking link copied! GMB profile pe lagayein.');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white"
-                    >
-                      <Copy className="h-3.5 w-3.5" /> Copy Link
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(publicBookingUrl);
+                          notify('Booking link copied! GMB profile par lagayein.');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Copy Link
+                      </button>
+                      <a
+                        href={publicBookingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-white px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" /> Open
+                      </a>
+                    </div>
                   </div>
                 )}
 
-                <form onSubmit={saveSettings} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+                <form
+                  onSubmit={saveSettings}
+                  className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                >
                   <h2 className="text-base font-bold text-slate-900">Clinic Settings</h2>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3.5 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">Clinic Name</label>
                       <input
                         value={settingsForm.name}
                         onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="Smile Dental Clinic"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -857,7 +1384,8 @@ export default function DashboardPage() {
                       <input
                         value={settingsForm.doctor_name}
                         onChange={(e) => setSettingsForm({ ...settingsForm, doctor_name: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="Dr. Mehta"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -866,16 +1394,20 @@ export default function DashboardPage() {
                         type="email"
                         value={settingsForm.doctor_email}
                         onChange={(e) => setSettingsForm({ ...settingsForm, doctor_email: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="doctor@gmail.com"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">Assistant Email (CC)</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Assistant Email (CC)
+                      </label>
                       <input
                         type="email"
                         value={settingsForm.assistant_email}
                         onChange={(e) => setSettingsForm({ ...settingsForm, assistant_email: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="reception@gmail.com"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
@@ -883,15 +1415,19 @@ export default function DashboardPage() {
                       <input
                         value={settingsForm.phone}
                         onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="+91 9876543210"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">GMB Google Review Link</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        GMB Google Review Link
+                      </label>
                       <input
                         value={settingsForm.gmb_review_link}
                         onChange={(e) => setSettingsForm({ ...settingsForm, gmb_review_link: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        placeholder="https://g.page/r/..."
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
                   </div>
@@ -900,32 +1436,48 @@ export default function DashboardPage() {
                     <input
                       value={settingsForm.address}
                       onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      placeholder="Full clinic address"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                     />
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="submit" className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="submit"
+                      disabled={savingSettings}
+                      className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+                    >
+                      {savingSettings ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
                       Save Settings
                     </button>
                     <button
                       type="button"
                       onClick={() => triggerEmail('digest')}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
                     >
                       <Send className="h-4 w-4" /> Send Test Doctor Digest Now
                     </button>
                   </div>
                 </form>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                   <h2 className="mb-3 text-base font-bold text-slate-900">Recent Activity Log</h2>
                   {logs.length === 0 ? (
                     <p className="text-xs text-slate-500">No activity yet.</p>
                   ) : (
                     <div className="space-y-2 text-xs">
                       {logs.map((l) => (
-                        <div key={l.id} className="border-b border-slate-100 pb-1.5 text-slate-600">
-                          <b className="text-slate-900">{l.action}</b> • {new Date(l.created_at).toLocaleString()} — {l.details}
+                        <div key={l.id} className="border-b border-slate-100 pb-2 text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-800">
+                            {l.action}
+                          </span>{' '}
+                          <span className="text-slate-400">
+                            • {new Date(l.created_at).toLocaleString()}
+                          </span>{' '}
+                          — {l.details}
                         </div>
                       ))}
                     </div>
@@ -937,22 +1489,36 @@ export default function DashboardPage() {
         )}
       </main>
 
+      {/* Edit Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-bold text-slate-900">Update: {editing.patient_name}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md space-y-3.5 rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">Update: {editing.patient_name}</h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Status</label>
               <select
                 value={editDraft.status}
-                onChange={(e) => setEditDraft({ ...editDraft, status: e.target.value as AppointmentStatus })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                onChange={(e) =>
+                  setEditDraft({ ...editDraft, status: e.target.value as AppointmentStatus })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
               >
-                {['Scheduled', 'Confirmed', 'Rescheduled', 'Postponed', 'Completed', 'Cancelled'].map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
+                {['Scheduled', 'Confirmed', 'Rescheduled', 'Postponed', 'Completed', 'Cancelled'].map(
+                  (s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  )
+                )}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -962,7 +1528,7 @@ export default function DashboardPage() {
                   type="date"
                   value={editDraft.appointment_date}
                   onChange={(e) => setEditDraft({ ...editDraft, appointment_date: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -971,7 +1537,7 @@ export default function DashboardPage() {
                   type="time"
                   value={editDraft.appointment_time}
                   onChange={(e) => setEditDraft({ ...editDraft, appointment_time: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -982,7 +1548,7 @@ export default function DashboardPage() {
                 min={0}
                 value={editDraft.follow_up_days}
                 onChange={(e) => setEditDraft({ ...editDraft, follow_up_days: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -991,14 +1557,24 @@ export default function DashboardPage() {
                 rows={2}
                 value={editDraft.notes}
                 onChange={(e) => setEditDraft({ ...editDraft, notes: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold hover:bg-slate-50"
+              >
                 Cancel
               </button>
-              <button onClick={saveEdit} className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white">
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={saveEdit}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+              >
+                {savingEdit && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save Changes
               </button>
             </div>
@@ -1006,13 +1582,19 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Modern Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-xs font-semibold text-white shadow-lg ${
-            toast.err ? 'bg-red-600' : 'bg-slate-900'
+          className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2 rounded-2xl px-4 py-3 text-xs font-semibold text-white shadow-xl ${
+            toast.err ? 'bg-rose-600' : 'bg-slate-900'
           }`}
         >
-          {toast.msg}
+          {toast.err ? (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          )}
+          <span>{toast.msg}</span>
         </div>
       )}
     </div>
