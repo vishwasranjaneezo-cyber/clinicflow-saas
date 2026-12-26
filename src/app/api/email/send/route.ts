@@ -1,0 +1,134 @@
+import { NextResponse } from 'next/server';
+import { createServerSupabase } from '@/lib/supabase/server';
+import {
+  buildDoctorDigestHtml,
+  buildFollowUpEmailHtml,
+  buildReviewEmailHtml,
+  buildStatusEmailHtml,
+  sendEmail,
+} from '@/lib/email';
+import { getTodayIST } from '@/lib/utils';
+
+export async function POST(req: Request) {
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const { type, appointmentId, clinicId, label } = await req.json();
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, clinic_id')
+      .eq('id', user.id)
+      .single();
+
+    if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
+
+    const targetClinicId = profile.role === 'super_admin' ? clinicId || profile.clinic_id : profile.clinic_id;
+    if (!targetClinicId) return NextResponse.json({ error: 'Clinic not found' }, { status: 400 });
+
+    const { data: clinic } = await supabase
+      .from('clinics')
+      .select('*')
+      .eq('id', targetClinicId)
+      .single();
+
+    if (!clinic) return NextResponse.json({ error: 'Clinic not found' }, { status: 404 });
+
+    if (type === 'digest') {
+      const today = getTodayIST();
+      const { data: all } = await supabase
+        .from('appointments')
+        .select('*')
+        .eq('clinic_id', clinic.id)
+        .neq('status', 'Cancelled');
+
+      const todayList = (all || [])
+        .filter((a) => a.appointment_date === today)
+        .sort((a, b) => a.appointment_time.localeCompare(b.appointment_time));
+
+      const followUpsDue = (all || []).filter(
+        (a) => a.follow_up_due_date && a.follow_up_due_date <= today && !a.patient_visited_followup
+      );
+
+      const res = await sendEmail({
+        to: clinic.doctor_email,
+        cc: clinic.assistant_email || undefined,
+        subject: `[${clinic.name}] Aaj ke ${todayList.length} Appointments (${today})`,
+        html: buildDoctorDigestHtml(clinic, today, todayList, followUpsDue),
+      });
+
+      if (!res.ok) return NextResponse.json({ error: res.error || 'Email send failed' }, { status: 500 });
+      return NextResponse.json({ ok: true, message: `Doctor digest bhej diya gaya (${clinic.doctor_email})!` });
+    }
+
+    if (!appointmentId) {
+      return NextResponse.json({ error: 'Missing appointmentId' }, { status: 400 });
+    }
+
+    const { data: appt } = await supabase
+      .from('appointments')
+      .select('*')
+      .eq('id', appointmentId)
+      .eq('clinic_id', clinic.id)
+      .single();
+
+    if (!appt) return NextResponse.json({ error: 'Appointment not found' }, { status: 404 });
+    if (!appt.email) {
+      return NextResponse.json(
+        { error: 'Is patient ka email saved nahi hai. WhatsApp button use karein.' },
+        { status: 400 }
+      );
+    }
+
+    if (type === 'followup') {
+      const res = await sendEmail({
+        to: appt.email,
+        subject: `[${clinic.name}] Follow-Up Reminder — ${appt.patient_name}`,
+        html: buildFollowUpEmailHtml(clinic, appt),
+      });
+      if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+
+      await supabase.from('appointments').update({ follow_up_sent: true }).eq('id', appt.id);
+      await supabase.from('activity_logs').insert({
+        clinic_id: clinic.id,
+        action: 'FOLLOWUP_EMAIL',
+        appointment_id: appt.id,
+        details: `Follow-up email sent to ${appt.email}`,
+      });
+      return NextResponse.json({ ok: true, message: 'Follow-up email bhej diya gaya!' });
+    }
+
+    if (type === 'review') {
+      if (!clinic.gmb_review_link) {
+        return NextResponse.json({ error: 'Settings me pehle GMB Google Review Link save karein.' }, { status: 400 });
+      }
+      const res = await sendEmail({
+        to: appt.email,
+        subject: `Thank you for visiting ${clinic.name}!`,
+        html: buildReviewEmailHtml(clinic, appt),
+      });
+      if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+
+      await supabase.from('appointments').update({ review_sent: true }).eq('id', appt.id);
+      await supabase.from('activity_logs').insert({
+        clinic_id: clinic.id,
+        action: 'REVIEW_EMAIL',
+        appointment_id: appt.id,
+        details: `GMB review link sent to ${appt.email}`,
+      });
+      return NextResponse.json({ ok: true, message: 'GMB Review request email bhej diya gaya!' });
+    }
+
+    const res = await sendEmail({
+      to: appt.email,
+      subject: `[${clinic.name}] Appointment ${label || appt.status} — ${appt.appointment_date}`,
+      html: buildStatusEmailHtml(clinic, appt, label || appt.status),
+    });
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+    return NextResponse.json({ ok: true, message: 'Patient email bhej diya gaya!' });
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+  }
+}
