@@ -2,7 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 
 function cleanEnv(val: string | undefined): string {
   return (val || '')
-    .replace(/[^\x21-\x7E]/g, '')
+    .replace(/[\r\n\t\s]+/g, '')
     .replace(/^["']|["']$/g, '')
     .replace(/\/$/, '');
 }

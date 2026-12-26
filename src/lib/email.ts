@@ -131,6 +131,32 @@ export function buildFollowUpEmailHtml(clinic: Clinic, appt: Appointment): strin
   `;
 }
 
+export function buildNoShowEmailHtml(clinic: Clinic, appt: Appointment): string {
+  const appUrl = getAppUrl();
+  const bookUrl = `${appUrl}/book/${encodeURIComponent(clinic.slug)}`;
+
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:560px;padding:18px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="color:#2563eb;margin-top:0;">We Missed You Today!</h2>
+      <p style="color:#334155;font-size:14px;line-height:1.6;">Namaste <b>${escapeHtml(appt.patient_name)}</b>,</p>
+      <p style="color:#334155;font-size:14px;line-height:1.6;">
+        Aapka appointment <b>${escapeHtml(appt.appointment_date)} (${escapeHtml(appt.appointment_time)})</b> ko <b>${escapeHtml(clinic.name)}</b> me scheduled tha, lekin aap visit nahi kar paye.
+      </p>
+      <p style="color:#334155;font-size:14px;line-height:1.6;">
+        Koi baat nahi — aap apni suvidha ke hisaab se naya slot 1 click me book kar sakte hain:
+      </p>
+      <p style="margin:20px 0;">
+        <a href="${escapeHtml(bookUrl)}" style="background:#0f766e;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Reschedule Appointment</a>
+      </p>
+      <p style="color:#0f172a;font-size:13px;">
+        ${clinic.phone ? `Call / WhatsApp: <b>${escapeHtml(clinic.phone)}</b><br>` : ''}
+        ${clinic.address ? `Address: ${escapeHtml(clinic.address)}` : ''}
+      </p>
+      <p style="font-size:12px;color:#64748b;margin-top:16px;">— ${escapeHtml(clinic.doctor_name)}, ${escapeHtml(clinic.name)}</p>
+    </div>
+  `;
+}
+
 export function buildStatusEmailHtml(clinic: Clinic, appt: Appointment, label: string): string {
   return `
     <div style="font-family:Arial,sans-serif;max-width:560px;padding:18px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -159,6 +185,68 @@ export function buildReviewEmailHtml(clinic: Clinic, appt: Appointment): string 
         <a href="${escapeHtml(clinic.gmb_review_link)}" style="background:#0f766e;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Give a Google Review</a>
       </p>
       <p style="font-size:12px;color:#64748b;">— ${escapeHtml(clinic.doctor_name)}, ${escapeHtml(clinic.name)}</p>
+    </div>
+  `;
+}
+
+export interface MonthlyRoiStats {
+  monthLabel: string;
+  totalAppointments: number;
+  completedVisits: number;
+  gmbBookings: number;
+  ocrEntries: number;
+  recoveredFollowUps: number;
+  reviewsSent: number;
+  consultationFee: number;
+  estimatedRevenue: number;
+}
+
+export function buildMonthlyRoiEmailHtml(clinic: Clinic, stats: MonthlyRoiStats): string {
+  const appUrl = getAppUrl();
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;background:#f8fafc;border-radius:14px;">
+      <div style="background:#0f766e;color:#fff;padding:18px 20px;border-radius:12px;">
+        <div style="font-size:12px;opacity:0.85;text-transform:uppercase;letter-spacing:0.6px;">Monthly Growth &amp; ROI Report</div>
+        <h2 style="margin:4px 0 0;font-size:22px;">${escapeHtml(clinic.name)} — ${escapeHtml(stats.monthLabel)}</h2>
+      </div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-top:14px;">
+        <p style="margin:0 0 14px;color:#334155;font-size:14px;">Namaste <b>${escapeHtml(clinic.doctor_name)}</b>, yeh raha aapke clinic ka <b>${escapeHtml(stats.monthLabel)}</b> ka performance snapshot:</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Total Appointments</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#0f172a;">${stats.totalAppointments}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Completed Visits</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#059669;">${stats.completedVisits}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Direct GMB Online Bookings</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#2563eb;">${stats.gmbBookings}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Recovered Follow-Ups</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#d97706;">${stats.recoveredFollowUps}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">AI Photo Scans Used</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#7c3aed;">${stats.ocrEntries}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Google Review Requests Sent</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#0f766e;">${stats.reviewsSent}</td>
+          </tr>
+        </table>
+        <div style="margin-top:16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:14px;text-align:center;">
+          <div style="font-size:12px;color:#065f46;font-weight:700;text-transform:uppercase;">Estimated Revenue Impact</div>
+          <div style="font-size:28px;font-weight:800;color:#047857;margin-top:4px;">₹${stats.estimatedRevenue.toLocaleString('en-IN')}</div>
+          <div style="font-size:11px;color:#065f46;margin-top:2px;">Based on ₹${stats.consultationFee}/visit × (${stats.completedVisits} completed + ${stats.recoveredFollowUps} recovered)</div>
+        </div>
+        <p style="margin:18px 0 0;text-align:center;">
+          <a href="${escapeHtml(appUrl)}/dashboard" style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;">Open Full Dashboard</a>
+        </p>
+      </div>
+      <p style="margin-top:14px;text-align:center;font-size:11px;color:#64748b;">Powered by ClinicFlow • SEO &amp; GMB Automation</p>
     </div>
   `;
 }

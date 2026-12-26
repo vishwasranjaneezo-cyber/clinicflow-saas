@@ -3,6 +3,8 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import {
   buildDoctorDigestHtml,
   buildFollowUpEmailHtml,
+  buildMonthlyRoiEmailHtml,
+  buildNoShowEmailHtml,
   buildReviewEmailHtml,
   buildStatusEmailHtml,
   sendEmail,
@@ -15,7 +17,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { type, appointmentId, clinicId, label } = await req.json();
+    const { type, appointmentId, clinicId, label, month, consultationFee } = await req.json();
 
     const { data: profile } = await supabase
       .from('profiles')
@@ -25,7 +27,8 @@ export async function POST(req: Request) {
 
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
 
-    const targetClinicId = profile.role === 'super_admin' ? clinicId || profile.clinic_id : profile.clinic_id;
+    const targetClinicId =
+      profile.role === 'super_admin' ? clinicId || profile.clinic_id : profile.clinic_id;
     if (!targetClinicId) return NextResponse.json({ error: 'Clinic not found' }, { status: 400 });
 
     const { data: clinic } = await supabase
@@ -61,6 +64,57 @@ export async function POST(req: Request) {
 
       if (!res.ok) return NextResponse.json({ error: res.error || 'Email send failed' }, { status: 500 });
       return NextResponse.json({ ok: true, message: `Doctor digest bhej diya gaya (${clinic.doctor_email})!` });
+    }
+
+    if (type === 'roi_report') {
+      const selectedMonth = typeof month === 'string' && /^\d{4}-\d{2}$/.test(month)
+        ? month
+        : getTodayIST().slice(0, 7);
+      const [yr, mo] = selectedMonth.split('-').map(Number);
+      const monthLabel = new Date(Date.UTC(yr, mo - 1, 1)).toLocaleString('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+
+      const { data: all } = await supabase
+        .from('appointments')
+        .select('*')
+        .eq('clinic_id', clinic.id);
+
+      const monthRows = (all || []).filter((a) => (a.appointment_date || '').startsWith(selectedMonth));
+      const completedVisits = monthRows.filter((a) => a.status === 'Completed').length;
+      const gmbBookings = monthRows.filter((a) => a.source === 'public_booking').length;
+      const ocrEntries = monthRows.filter((a) => a.source === 'ocr').length;
+      const recoveredFollowUps = monthRows.filter((a) => a.patient_visited_followup).length;
+      const reviewsSent = monthRows.filter((a) => a.review_sent).length;
+      const fee = Number(consultationFee || clinic.consultation_fee || 500);
+      const estimatedRevenue = (completedVisits + recoveredFollowUps) * fee;
+
+      const res = await sendEmail({
+        to: clinic.doctor_email,
+        cc: clinic.assistant_email || undefined,
+        subject: `[${clinic.name}] Monthly ROI Report — ${monthLabel} (₹${estimatedRevenue.toLocaleString('en-IN')})`,
+        html: buildMonthlyRoiEmailHtml(clinic, {
+          monthLabel,
+          totalAppointments: monthRows.length,
+          completedVisits,
+          gmbBookings,
+          ocrEntries,
+          recoveredFollowUps,
+          reviewsSent,
+          consultationFee: fee,
+          estimatedRevenue,
+        }),
+      });
+
+      if (!res.ok) return NextResponse.json({ error: res.error || 'Email send failed' }, { status: 500 });
+      await supabase.from('activity_logs').insert({
+        clinic_id: clinic.id,
+        action: 'ROI_REPORT_EMAIL',
+        details: `Sent ${monthLabel} ROI report to ${clinic.doctor_email}`,
+      });
+      return NextResponse.json({ ok: true, message: `Monthly ROI report sent to ${clinic.doctor_email}!` });
     }
 
     if (!appointmentId) {
@@ -100,9 +154,30 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, message: 'Follow-up email bhej diya gaya!' });
     }
 
+    if (type === 'noshow') {
+      const res = await sendEmail({
+        to: appt.email,
+        subject: `[${clinic.name}] We Missed You — Reschedule Your Visit`,
+        html: buildNoShowEmailHtml(clinic, appt),
+      });
+      if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+
+      await supabase.from('appointments').update({ no_show_sent: true }).eq('id', appt.id);
+      await supabase.from('activity_logs').insert({
+        clinic_id: clinic.id,
+        action: 'NOSHOW_RECOVERY',
+        appointment_id: appt.id,
+        details: `No-show recovery email sent to ${appt.email}`,
+      });
+      return NextResponse.json({ ok: true, message: 'No-show recovery email bhej diya gaya!' });
+    }
+
     if (type === 'review') {
       if (!clinic.gmb_review_link) {
-        return NextResponse.json({ error: 'Settings me pehle GMB Google Review Link save karein.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Settings me pehle GMB Google Review Link save karein.' },
+          { status: 400 }
+        );
       }
       const res = await sendEmail({
         to: appt.email,

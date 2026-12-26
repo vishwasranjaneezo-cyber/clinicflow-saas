@@ -14,22 +14,73 @@ const bookSchema = z.object({
   reason: z.string().max(200).optional().default(''),
 });
 
+function isTimeBlocked(
+  time: string,
+  slots: Array<{ is_full_day: boolean; start_time: string; end_time: string }>
+): boolean {
+  return slots.some((s) => {
+    if (s.is_full_day) return true;
+    return time >= s.start_time && time <= s.end_time;
+  });
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug');
+  const date = searchParams.get('date');
   if (!slug) return NextResponse.json({ error: 'Missing clinic slug' }, { status: 400 });
 
   try {
     const admin = createAdminSupabase();
     const { data: clinic } = await admin
       .from('clinics')
-      .select('name, slug, doctor_name, phone, address, gmb_review_link, active')
+      .select('id, name, slug, doctor_name, phone, address, gmb_review_link, active')
       .eq('slug', slug)
       .eq('active', true)
       .single();
 
     if (!clinic) return NextResponse.json({ error: 'Clinic not found' }, { status: 404 });
-    return NextResponse.json({ clinic });
+
+    let blockedSlots: Array<{
+      id: string;
+      block_date: string;
+      start_time: string;
+      end_time: string;
+      is_full_day: boolean;
+      reason: string;
+    }> = [];
+    let bookedTimes: string[] = [];
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const [{ data: blocks }, { data: booked }] = await Promise.all([
+        admin
+          .from('clinic_blocked_slots')
+          .select('id, block_date, start_time, end_time, is_full_day, reason')
+          .eq('clinic_id', clinic.id)
+          .eq('block_date', date),
+        admin
+          .from('appointments')
+          .select('appointment_time')
+          .eq('clinic_id', clinic.id)
+          .eq('appointment_date', date)
+          .neq('status', 'Cancelled'),
+      ]);
+      blockedSlots = blocks || [];
+      bookedTimes = (booked || []).map((b) => b.appointment_time);
+    }
+
+    return NextResponse.json({
+      clinic: {
+        name: clinic.name,
+        slug: clinic.slug,
+        doctor_name: clinic.doctor_name,
+        phone: clinic.phone,
+        address: clinic.address,
+        gmb_review_link: clinic.gmb_review_link,
+      },
+      blockedSlots,
+      bookedTimes,
+    });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
@@ -40,7 +91,10 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = bookSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid booking details' }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid booking details' },
+        { status: 400 }
+      );
     }
 
     const input = parsed.data;
@@ -53,6 +107,21 @@ export async function POST(req: Request) {
       .single();
 
     if (!clinic) return NextResponse.json({ error: 'Clinic not found' }, { status: 404 });
+
+    // Check blocked slots / doctor leave
+    const { data: blocks } = await admin
+      .from('clinic_blocked_slots')
+      .select('is_full_day, start_time, end_time, reason')
+      .eq('clinic_id', clinic.id)
+      .eq('block_date', input.appointment_date);
+
+    if (blocks && blocks.length > 0 && isTimeBlocked(input.appointment_time, blocks)) {
+      const reason = blocks[0].reason ? ` (${blocks[0].reason})` : '';
+      return NextResponse.json(
+        { error: `Yeh date/time available nahi hai${reason}. Kripya koi dusra slot chunein.` },
+        { status: 409 }
+      );
+    }
 
     const { data: appt, error } = await admin
       .from('appointments')
@@ -98,7 +167,10 @@ export async function POST(req: Request) {
         <b>Reason:</b> ${escapeHtml(input.reason || 'Consultation')}</p>`,
     });
 
-    return NextResponse.json({ ok: true, appointment: { id: appt.id, date: appt.appointment_date, time: appt.appointment_time } });
+    return NextResponse.json({
+      ok: true,
+      appointment: { id: appt.id, date: appt.appointment_date, time: appt.appointment_time },
+    });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }

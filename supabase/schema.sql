@@ -15,6 +15,7 @@ create table if not exists public.clinics (
   address text default '',
   gmb_review_link text default '',
   digest_hour integer not null default 8 check (digest_hour >= 0 and digest_hour <= 23),
+  consultation_fee integer not null default 500,
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -47,6 +48,7 @@ create table if not exists public.appointments (
   follow_up_sent boolean not null default false,
   patient_visited_followup boolean not null default false,
   review_sent boolean not null default false,
+  no_show_sent boolean not null default false,
   notes text default '',
   source text not null default 'manual' check (source in ('manual', 'ocr', 'public_booking')),
   action_token text not null default encode(gen_random_bytes(18), 'hex'),
@@ -66,6 +68,33 @@ create table if not exists public.activity_logs (
   details text default '',
   created_at timestamptz not null default now()
 );
+
+-- 4b. Clinic Blocked Slots Table (Doctor Leave & Time-Slot Blocking)
+create table if not exists public.clinic_blocked_slots (
+  id uuid primary key default gen_random_uuid(),
+  clinic_id uuid not null references public.clinics(id) on delete cascade,
+  block_date date not null,
+  start_time text not null default '00:00',
+  end_time text not null default '23:59',
+  is_full_day boolean not null default false,
+  reason text default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_blocked_slots_clinic_date
+  on public.clinic_blocked_slots(clinic_id, block_date);
+
+alter table public.clinic_blocked_slots enable row level security;
+
+drop policy if exists "Super admin manages blocked slots" on public.clinic_blocked_slots;
+create policy "Super admin manages blocked slots" on public.clinic_blocked_slots
+  for all using (public.current_user_role() = 'super_admin')
+  with check (public.current_user_role() = 'super_admin');
+
+drop policy if exists "Clinic staff manages own blocked slots" on public.clinic_blocked_slots;
+create policy "Clinic staff manages own blocked slots" on public.clinic_blocked_slots
+  for all using (clinic_id = public.current_user_clinic_id())
+  with check (clinic_id = public.current_user_clinic_id());
 
 -- 5. Security Helper Functions (avoid RLS recursion)
 create or replace function public.current_user_role()

@@ -19,6 +19,7 @@ export interface Clinic {
   address: string;
   gmb_review_link: string;
   digest_hour: number;
+  consultation_fee?: number;
   active: boolean;
   created_at: string;
 }
@@ -46,9 +47,21 @@ export interface Appointment {
   follow_up_sent: boolean;
   patient_visited_followup: boolean;
   review_sent: boolean;
+  no_show_sent?: boolean;
   notes: string;
   source: 'manual' | 'ocr' | 'public_booking';
   action_token: string;
+  created_at: string;
+}
+
+export interface BlockedSlot {
+  id: string;
+  clinic_id: string;
+  block_date: string;
+  start_time: string;
+  end_time: string;
+  is_full_day: boolean;
+  reason: string;
   created_at: string;
 }
 

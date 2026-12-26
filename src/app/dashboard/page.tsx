@@ -5,13 +5,16 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   AlertCircle,
+  BarChart3,
   Calendar,
   CalendarCheck,
+  CalendarOff,
   Camera,
   CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
+  History,
   ImagePlus,
   Loader2,
   LogOut,
@@ -19,6 +22,7 @@ import {
   MessageCircle,
   Phone,
   Plus,
+  QrCode,
   RefreshCw,
   Search,
   Send,
@@ -33,10 +37,13 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ActivityLog, Appointment, AppointmentStatus, Clinic, UserRole } from '@/lib/types';
+import { ActivityLog, Appointment, AppointmentStatus, BlockedSlot, Clinic, UserRole } from '@/lib/types';
 import { addDaysToDate, buildWhatsAppLink, getTodayIST } from '@/lib/utils';
+import QrPosterStudio from '@/components/QrPosterStudio';
+import RoiReportTab from '@/components/RoiReportTab';
+import PatientHistoryModal from '@/components/PatientHistoryModal';
 
-type TabKey = 'overview' | 'add' | 'all' | 'settings';
+type TabKey = 'overview' | 'add' | 'all' | 'qr' | 'roi' | 'settings';
 
 const badgeStyles: Record<AppointmentStatus, string> = {
   Scheduled: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
@@ -56,7 +63,17 @@ export default function DashboardPage() {
   const [role, setRole] = useState<UserRole | null>(null);
   const [clinic, setClinic] = useState<Clinic | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
+  const [historySeed, setHistorySeed] = useState<Appointment | null>(null);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [slotForm, setSlotForm] = useState({
+    block_date: getTodayIST(),
+    is_full_day: false,
+    start_time: '13:00',
+    end_time: '15:00',
+    reason: 'Lunch Break',
+  });
+  const [savingSlot, setSavingSlot] = useState(false);
   const [loading, setLoading] = useState(true);
   const [setupIssue, setSetupIssue] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
@@ -107,6 +124,7 @@ export default function DashboardPage() {
     address: '',
     gmb_review_link: '',
     digest_hour: 8,
+    consultation_fee: 500,
   });
 
   const notify = useCallback((msg: string, err = false) => {
@@ -160,20 +178,26 @@ export default function DashboardPage() {
         return;
       }
 
-      const [{ data: c, error: clinicErr }, { data: appts }, { data: logRows }] = await Promise.all([
-        supabase.from('clinics').select('*').eq('id', profile.clinic_id).single(),
-        supabase
-          .from('appointments')
-          .select('*')
-          .eq('clinic_id', profile.clinic_id)
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('activity_logs')
-          .select('*')
-          .eq('clinic_id', profile.clinic_id)
-          .order('created_at', { ascending: false })
-          .limit(20),
-      ]);
+      const [{ data: c, error: clinicErr }, { data: appts }, { data: logRows }, { data: blockRows }] =
+        await Promise.all([
+          supabase.from('clinics').select('*').eq('id', profile.clinic_id).single(),
+          supabase
+            .from('appointments')
+            .select('*')
+            .eq('clinic_id', profile.clinic_id)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('activity_logs')
+            .select('*')
+            .eq('clinic_id', profile.clinic_id)
+            .order('created_at', { ascending: false })
+            .limit(20),
+          supabase
+            .from('clinic_blocked_slots')
+            .select('*')
+            .eq('clinic_id', profile.clinic_id)
+            .order('block_date', { ascending: true }),
+        ]);
 
       if (clinicErr || !c) {
         setSetupIssue(
@@ -193,9 +217,11 @@ export default function DashboardPage() {
         address: c.address || '',
         gmb_review_link: c.gmb_review_link || '',
         digest_hour: c.digest_hour ?? 8,
+        consultation_fee: c.consultation_fee ?? 500,
       });
       setAppointments(appts || []);
       setLogs(logRows || []);
+      setBlockedSlots(blockRows || []);
     } catch (err) {
       setSetupIssue((err as Error).message || 'Unexpected error while loading dashboard.');
     } finally {
@@ -427,7 +453,7 @@ export default function DashboardPage() {
     loadData();
   }
 
-  async function triggerEmail(type: 'followup' | 'review' | 'digest', appointmentId?: string) {
+  async function triggerEmail(type: 'followup' | 'review' | 'digest' | 'noshow', appointmentId?: string) {
     if (!clinic) {
       notify('Koi clinic loaded nahi hai.', true);
       return;
@@ -440,6 +466,47 @@ export default function DashboardPage() {
     const json = await res.json();
     notify(json.message || json.error || 'Done', !res.ok);
     if (res.ok) loadData();
+  }
+
+  async function addBlockedSlot(e: FormEvent) {
+    e.preventDefault();
+    if (!clinic) {
+      notify('Koi clinic loaded nahi hai.', true);
+      return;
+    }
+    setSavingSlot(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from('clinic_blocked_slots').insert({
+        clinic_id: clinic.id,
+        block_date: slotForm.block_date,
+        is_full_day: slotForm.is_full_day,
+        start_time: slotForm.is_full_day ? '00:00' : slotForm.start_time,
+        end_time: slotForm.is_full_day ? '23:59' : slotForm.end_time,
+        reason: slotForm.reason.trim(),
+      });
+      if (error) {
+        notify(
+          error.message.includes('relation')
+            ? 'Pehle Supabase SQL Editor me upgrade_v2.sql run karein.'
+            : error.message,
+          true
+        );
+        return;
+      }
+      notify('Leave / time-slot block save ho gaya!');
+      loadData();
+    } finally {
+      setSavingSlot(false);
+    }
+  }
+
+  async function removeBlockedSlot(id: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from('clinic_blocked_slots').delete().eq('id', id);
+    if (error) return notify(error.message, true);
+    notify('Blocked slot removed.');
+    loadData();
   }
 
   function openEdit(a: Appointment, forcedStatus?: AppointmentStatus) {
@@ -529,6 +596,14 @@ export default function DashboardPage() {
     )
     .sort((a, b) => (a.follow_up_due_date || '').localeCompare(b.follow_up_due_date || ''));
 
+  const noShows = appointments
+    .filter(
+      (a) =>
+        a.appointment_date < today &&
+        !['Completed', 'Cancelled'].includes(a.status)
+    )
+    .sort((a, b) => b.appointment_date.localeCompare(a.appointment_date));
+
   const upcoming = appointments
     .filter((a) => a.appointment_date > today && a.status !== 'Cancelled' && a.status !== 'Completed')
     .sort((a, b) =>
@@ -547,13 +622,17 @@ export default function DashboardPage() {
   const publicBookingUrl =
     typeof window !== 'undefined' && clinic ? `${window.location.origin}/book/${clinic.slug}` : '';
 
-  function renderCard(a: Appointment, mode: 'today' | 'followup' | 'upcoming') {
+  function renderCard(a: Appointment, mode: 'today' | 'followup' | 'upcoming' | 'noshow') {
     const clinicName = clinic?.name || 'Clinic';
     const followMsg = `Namaste ${a.patient_name}, aapki consultation ${a.appointment_date} ko ${clinicName} me hui thi aur doctor ne ${a.follow_up_days || 'follow-up'} days ka follow-up bataya tha. Aap abhi tak visit nahi kar paye hain. Appointment book karne ke liye reply karein.`;
+    const noShowMsg = `Namaste ${a.patient_name}, aapka appointment ${a.appointment_date} (${a.appointment_time}) ko ${clinicName} me scheduled tha lekin aap visit nahi kar paye. Kya hum naya slot book kar dein?`;
     const apptMsg = `Namaste ${a.patient_name}, ${clinicName} se reminder: Aapka appointment ${a.appointment_date} ko ${a.appointment_time} baje hai. Confirm ya reschedule karne ke liye reply karein.`;
     const reviewMsg = `Namaste ${a.patient_name}, ${clinicName} visit karne ke liye thank you! Please Google par review dein: ${clinic?.gmb_review_link || ''}`;
 
-    const waHref = buildWhatsAppLink(a.phone, mode === 'followup' ? followMsg : apptMsg);
+    const waHref = buildWhatsAppLink(
+      a.phone,
+      mode === 'followup' ? followMsg : mode === 'noshow' ? noShowMsg : apptMsg
+    );
     const revWaHref = clinic?.gmb_review_link ? buildWhatsAppLink(a.phone, reviewMsg) : '';
 
     return (
@@ -567,7 +646,14 @@ export default function DashboardPage() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-slate-900">{a.patient_name}</span>
+              <button
+                type="button"
+                onClick={() => setHistorySeed(a)}
+                className="font-bold text-slate-900 hover:text-teal-700 hover:underline text-left"
+                title="View patient visit history"
+              >
+                {a.patient_name}
+              </button>
               <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeStyles[a.status]}`}>
                 {a.status}
               </span>
@@ -612,7 +698,48 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {mode === 'followup' ? (
+          <button
+            type="button"
+            onClick={() => setHistorySeed(a)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            title="Patient History"
+          >
+            <History className="h-3.5 w-3.5" /> History
+          </button>
+          {mode === 'noshow' ? (
+            <>
+              {a.email && (
+                <button
+                  onClick={() => triggerEmail('noshow', a.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  <Mail className="h-3.5 w-3.5" /> {a.no_show_sent ? 'Resend Email' : 'Recovery Email'}
+                </button>
+              )}
+              {waHref && (
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                </a>
+              )}
+              <button
+                onClick={() => openEdit(a, 'Rescheduled')}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Reschedule
+              </button>
+              <button
+                onClick={() => quickStatus(a, 'Completed')}
+                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                Mark Done
+              </button>
+            </>
+          ) : mode === 'followup' ? (
             <>
               <button
                 onClick={() => markVisited(a)}
@@ -798,20 +925,22 @@ export default function DashboardPage() {
         )}
 
         {/* Modern Segmented Tab Bar */}
-        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs w-fit">
+        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs w-fit print:hidden">
           {(
             [
               ['overview', 'Today & Follow-Ups', CalendarCheck],
               ['add', 'Add / Photo Scan', Camera],
               ['all', 'All Patients', Users],
-              ['settings', 'Settings & GMB', Settings],
+              ['qr', 'QR Posters', QrCode],
+              ['roi', 'ROI Report', BarChart3],
+              ['settings', 'Settings & Slots', Settings],
             ] as Array<[TabKey, string, typeof CalendarCheck]>
           ).map(([key, label, Icon]) => (
             <button
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 tab === key
                   ? 'bg-teal-700 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -819,9 +948,9 @@ export default function DashboardPage() {
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
-              {key === 'overview' && followUpsDue.length > 0 && (
+              {key === 'overview' && followUpsDue.length + noShows.length > 0 && (
                 <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {followUpsDue.length}
+                  {followUpsDue.length + noShows.length}
                 </span>
               )}
             </button>
@@ -940,6 +1069,24 @@ export default function DashboardPage() {
                     followUpsDue.map((a) => renderCard(a, 'followup'))
                   )}
                 </section>
+
+                {noShows.length > 0 && (
+                  <section className="space-y-3 rounded-2xl border border-rose-200/80 bg-gradient-to-br from-rose-50/70 to-white p-5 shadow-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="flex items-center gap-2 text-base font-bold text-rose-900">
+                        <CalendarOff className="h-4 w-4 text-rose-600" />
+                        Missed / No-Show Recovery
+                      </h2>
+                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                        {noShows.length} missed
+                      </span>
+                    </div>
+                    <p className="text-xs text-rose-800/80">
+                      Yeh patients apni scheduled date par visit nahi kar paye — 1 click me recovery email ya WhatsApp bhej kar wapas book karein!
+                    </p>
+                    {noShows.map((a) => renderCard(a, 'noshow'))}
+                  </section>
+                )}
 
                 <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                   <h2 className="text-base font-bold text-slate-900">Upcoming Appointments</h2>
@@ -1306,6 +1453,12 @@ export default function DashboardPage() {
                             </td>
                             <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
                               <button
+                                onClick={() => setHistorySeed(a)}
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                History
+                              </button>
+                              <button
                                 onClick={() => openEdit(a)}
                                 className="rounded-lg bg-blue-600 px-2.5 py-1.5 font-semibold text-white hover:bg-blue-700"
                               >
@@ -1326,6 +1479,16 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* QR POSTERS TAB */}
+            {tab === 'qr' && clinic && (
+              <QrPosterStudio clinic={clinic} bookingUrl={publicBookingUrl} onNotify={notify} />
+            )}
+
+            {/* MONTHLY ROI REPORT TAB */}
+            {tab === 'roi' && clinic && (
+              <RoiReportTab clinic={clinic} appointments={appointments} onNotify={notify} />
             )}
 
             {/* SETTINGS & GMB TAB */}
@@ -1430,6 +1593,24 @@ export default function DashboardPage() {
                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                       />
                     </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Avg Consultation Fee (₹ — ROI Report ke liye)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={settingsForm.consultation_fee}
+                        onChange={(e) =>
+                          setSettingsForm({
+                            ...settingsForm,
+                            consultation_fee: parseInt(e.target.value, 10) || 0,
+                          })
+                        }
+                        placeholder="500"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">Address</label>
@@ -1462,6 +1643,103 @@ export default function DashboardPage() {
                     </button>
                   </div>
                 </form>
+
+                {/* Doctor Leave & Time-Slot Blocking */}
+                <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                      <CalendarOff className="h-4 w-4 text-rose-600" /> Doctor Leave &amp; Time-Slot Blocking
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Chhutti ka din ya lunch/surgery break block karein — public booking link (/book/slug) par patients woh slots book nahi kar payenge!
+                    </p>
+                  </div>
+                  <form onSubmit={addBlockedSlot} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={slotForm.block_date}
+                        onChange={(e) => setSlotForm({ ...slotForm, block_date: e.target.value })}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">From</label>
+                      <input
+                        type="time"
+                        disabled={slotForm.is_full_day}
+                        value={slotForm.start_time}
+                        onChange={(e) => setSlotForm({ ...slotForm, start_time: e.target.value })}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">To</label>
+                      <input
+                        type="time"
+                        disabled={slotForm.is_full_day}
+                        value={slotForm.end_time}
+                        onChange={(e) => setSlotForm({ ...slotForm, end_time: e.target.value })}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">Reason</label>
+                      <input
+                        value={slotForm.reason}
+                        onChange={(e) => setSlotForm({ ...slotForm, reason: e.target.value })}
+                        placeholder="Leave / Lunch Break"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingSlot}
+                      className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+                    >
+                      {savingSlot ? 'Saving...' : 'Block Slot'}
+                    </button>
+                  </form>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={slotForm.is_full_day}
+                      onChange={(e) => setSlotForm({ ...slotForm, is_full_day: e.target.checked })}
+                      className="h-4 w-4 accent-rose-600"
+                    />
+                    Block entire day (Doctor on Leave)
+                  </label>
+
+                  <div className="space-y-2 pt-2">
+                    {blockedSlots.length === 0 ? (
+                      <p className="text-xs text-slate-400">Abhi koi date ya slot blocked nahi hai.</p>
+                    ) : (
+                      blockedSlots.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-2.5 text-xs"
+                        >
+                          <div>
+                            <b className="text-slate-900">{b.block_date}</b>{' '}
+                            <span className="text-rose-700 font-semibold">
+                              {b.is_full_day ? '(Full Day Leave)' : `(${b.start_time} – ${b.end_time})`}
+                            </span>
+                            {b.reason && <span className="text-slate-500"> • {b.reason}</span>}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeBlockedSlot(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-600 hover:text-white"
+                          >
+                            <Trash2 className="h-3 w-3" /> Unblock
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                   <h2 className="mb-3 text-base font-bold text-slate-900">Recent Activity Log</h2>
@@ -1580,6 +1858,15 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Patient History Modal */}
+      {historySeed && (
+        <PatientHistoryModal
+          seed={historySeed}
+          allAppointments={appointments}
+          onClose={() => setHistorySeed(null)}
+        />
       )}
 
       {/* Modern Toast Notification */}
