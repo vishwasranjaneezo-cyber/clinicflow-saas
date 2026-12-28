@@ -100,8 +100,8 @@ export default function HomePage() {
     <div className="min-h-screen bg-slate-50">
       <SiteHeader />
 
-      {/* Vibrant Hero Banner */}
-      <section className="hero-mesh relative overflow-hidden py-14 sm:py-20 text-white">
+      {/* Vibrant 3D Doctor & Hospital Hero Banner */}
+      <section className="hero-doctor-3d relative overflow-hidden py-16 sm:py-24 text-white">
         <div className="mx-auto max-w-7xl px-4">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
@@ -154,10 +154,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Interactive-Style Preview Card */}
+            {/* Right Interactive 3D Floating Glass Preview Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-lg">
-                <div className="rounded-2xl bg-white p-5 text-slate-900 shadow-sm">
+              <div className="glass-3d-float rounded-3xl p-5">
+                <div className="rounded-2xl bg-white/95 p-5 text-slate-900 shadow-lg backdrop-blur">
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">
@@ -270,7 +270,7 @@ export default function HomePage() {
               return (
                 <div
                   key={ch.title}
-                  className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg"
+                  className="card-3d overflow-hidden rounded-3xl"
                 >
                   <div className={`bg-gradient-to-r ${ch.gradient} p-5 text-white`}>
                     <div className="flex items-center justify-between">
@@ -308,7 +308,7 @@ export default function HomePage() {
               return (
                 <div
                   key={f.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-teal-200 hover:shadow-md"
+                  className="card-3d rounded-2xl p-6"
                 >
                   <div className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl ${f.color}`}>
                     <Icon className="h-5 w-5" />

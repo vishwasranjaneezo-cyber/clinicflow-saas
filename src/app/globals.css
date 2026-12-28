@@ -23,10 +23,55 @@ body {
 .hero-mesh {
   background-color: #0b1f3a;
   background-image:
-    radial-gradient(at 15% 20%, rgba(13, 148, 136, 0.5) 0px, transparent 52%),
-    radial-gradient(at 85% 15%, rgba(79, 70, 229, 0.48) 0px, transparent 48%),
-    radial-gradient(at 70% 85%, rgba(16, 185, 129, 0.34) 0px, transparent 45%),
-    radial-gradient(at 10% 80%, rgba(14, 165, 233, 0.28) 0px, transparent 48%);
+    linear-gradient(105deg, rgba(11, 31, 58, 0.88) 0%, rgba(15, 76, 92, 0.72) 55%, rgba(49, 46, 129, 0.78) 100%),
+    url('/images/medical-bg-3d.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.hero-doctor-3d {
+  background-color: #07192f;
+  background-image:
+    linear-gradient(95deg, rgba(7, 25, 47, 0.94) 0%, rgba(7, 25, 47, 0.78) 44%, rgba(7, 25, 47, 0.24) 78%, rgba(7, 25, 47, 0.45) 100%),
+    url('/images/hospital-hero-3d.jpg');
+  background-size: cover;
+  background-position: right center;
+}
+
+.panel-bg-3d {
+  background-color: #eef4f8;
+  background-image:
+    linear-gradient(180deg, rgba(241, 245, 249, 0.76) 0%, rgba(241, 245, 249, 0.88) 55%, rgba(241, 245, 249, 0.92) 100%),
+    url('/images/medical-bg-3d.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.tv-bg-3d {
+  background-color: #040d1a;
+  background-image:
+    linear-gradient(135deg, rgba(4, 13, 26, 0.86) 0%, rgba(9, 34, 52, 0.78) 50%, rgba(23, 20, 58, 0.86) 100%),
+    url('/images/medical-bg-3d.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.glass-3d-float {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 24px 48px -12px rgba(2, 6, 23, 0.55);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+.glass-3d-float:hover {
+  transform: perspective(900px) rotateY(-3deg) rotateX(2deg) translateY(-4px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45) inset,
+    0 32px 64px -14px rgba(13, 148, 136, 0.38);
 }
 
 /* Modern 3D Hospital SaaS Elevation & Tactile Depth */

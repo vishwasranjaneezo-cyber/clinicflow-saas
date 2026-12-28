@@ -91,7 +91,7 @@ export default function LobbyQueueDisplayPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-[#0a1d35] to-slate-950 text-white p-5 sm:p-8 flex flex-col">
+    <div className="tv-bg-3d min-h-screen text-white p-5 sm:p-8 flex flex-col">
       {/* Top Bar */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-3.5">

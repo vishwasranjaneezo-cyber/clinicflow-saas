@@ -121,7 +121,7 @@ export default function AdminPage() {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   return (
-    <div className="min-h-screen bg-slate-100/70">
+    <div className="panel-bg-3d min-h-screen">
       <header className="hero-mesh sticky top-0 z-20 text-white shadow-lg">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div>
@@ -136,6 +136,13 @@ export default function AdminPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/ClinicFlow_Pro_English_Brochure.pdf"
+              download
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25 ring-1 ring-white/20"
+            >
+              Guide PDF
+            </a>
             <button
               onClick={loadClinics}
               className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25 ring-1 ring-white/20"

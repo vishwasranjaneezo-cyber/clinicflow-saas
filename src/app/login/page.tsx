@@ -46,8 +46,8 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2 bg-slate-50">
-      {/* Left Colourful Enterprise Trust Panel */}
-      <div className="hero-mesh hidden lg:flex flex-col justify-between p-12 text-white">
+      {/* Left 3D Doctor & Hospital Backdrop Trust Panel */}
+      <div className="hero-doctor-3d hidden lg:flex flex-col justify-between p-12 text-white">
         <Link href="/" className="inline-flex items-center gap-2.5 w-fit">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-500 text-slate-950 shadow-lg">
             <Stethoscope className="h-6 w-6" />

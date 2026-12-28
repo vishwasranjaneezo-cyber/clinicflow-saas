@@ -421,7 +421,7 @@ function MyAppointmentsInner() {
 
 export default function MyAppointmentsPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="panel-bg-3d min-h-screen">
       <SiteHeader />
       <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500">Loading...</div>}>
         <MyAppointmentsInner />

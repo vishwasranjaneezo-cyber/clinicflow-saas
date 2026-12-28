@@ -115,3 +115,14 @@ create index if not exists idx_appointments_doctor_date
   on public.appointments(clinic_id, doctor_id, appointment_date);
 create index if not exists idx_appointments_department
   on public.appointments(clinic_id, department_id);
+
+-- ==================== Explicit Role Grants (Keep anon blocked, RLS protects authenticated) ====================
+grant usage on schema public to authenticated, service_role;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.clinics, public.appointments, public.activity_logs, public.clinic_blocked_slots, public.departments, public.doctors to authenticated;
+grant select, insert, update, delete on public.clinics, public.profiles, public.appointments, public.activity_logs, public.clinic_blocked_slots, public.departments, public.doctors to service_role;
+grant all privileges on all sequences in schema public to authenticated, service_role;
+revoke execute on function public.current_user_clinic_id() from public, anon;
+revoke execute on function public.current_user_role() from public, anon;
+grant execute on function public.current_user_clinic_id() to authenticated;
+grant execute on function public.current_user_role() to authenticated;

@@ -357,7 +357,7 @@ function DirectoryInner() {
 
 export default function ClinicsDirectoryPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="panel-bg-3d min-h-screen">
       <SiteHeader />
       <Suspense fallback={<div className="p-12 text-center text-sm text-slate-500">Loading...</div>}>
         <DirectoryInner />

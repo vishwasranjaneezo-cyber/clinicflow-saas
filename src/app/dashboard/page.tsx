@@ -1008,7 +1008,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="panel-bg-3d min-h-screen">
       {/* Modern 3D Gradient Top Bar */}
       <header className="hero-mesh sticky top-0 z-20 text-white shadow-lg no-print">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
@@ -1057,6 +1057,13 @@ export default function DashboardPage() {
             >
               <Plus className="h-3.5 w-3.5" /> New Appointment
             </button>
+            <a
+              href="/ClinicFlow_Pro_English_Brochure.pdf"
+              download
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold ring-1 ring-white/20 hover:bg-white/25"
+            >
+              <Download className="h-3.5 w-3.5" /> Guide PDF
+            </a>
             <button
               type="button"
               onClick={loadData}
