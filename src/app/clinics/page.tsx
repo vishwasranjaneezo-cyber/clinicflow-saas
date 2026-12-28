@@ -114,11 +114,14 @@ function DirectoryInner() {
     if (activeFilter === 'online' && !c.allow_online_consultation) return false;
     if (activeFilter === 'emergency' && !c.emergency_phone && !c.ambulance_available) return false;
 
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return `${c.name} ${c.doctor_name} ${c.specialty} ${c.city} ${c.address} ${c.accreditation} ${c.departments.join(' ')} ${c.services.join(' ')}`
+    const tokens = query
+      .trim()
       .toLowerCase()
-      .includes(q);
+      .split(/\s+/)
+      .filter(Boolean);
+    if (tokens.length === 0) return true;
+    const hay = `${c.name} ${c.doctor_name} ${c.specialty} ${c.city} ${c.address} ${c.accreditation} ${c.departments.join(' ')} ${c.services.join(' ')}`.toLowerCase();
+    return tokens.every((t) => hay.includes(t));
   });
 
   return (

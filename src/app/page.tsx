@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import HospitalSearchBar from '@/components/HospitalSearchBar';
 
 export default function HomePage() {
   const specialties = [
@@ -101,7 +102,7 @@ export default function HomePage() {
       <SiteHeader />
 
       {/* Vibrant 3D Doctor & Hospital Hero Banner */}
-      <section className="hero-doctor-3d relative overflow-hidden py-16 sm:py-24 text-white">
+      <section className="hero-doctor-3d relative overflow-visible py-16 sm:py-24 text-white">
         <div className="mx-auto max-w-7xl px-4">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
@@ -118,7 +119,9 @@ export default function HomePage() {
                 Let patients skip the line by choosing departments, doctors, and live slots online — while hospitals &amp; doctors get Live OPD Queue TV Displays, Multi-Doctor Scheduling, AI Photo OCR, Automated Follow-Ups, and Enterprise Security.
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-3">
+              <HospitalSearchBar />
+
+              <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/clinics"
                   className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-950/30 transition hover:brightness-105"
