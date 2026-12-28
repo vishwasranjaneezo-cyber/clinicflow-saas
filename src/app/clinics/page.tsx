@@ -66,12 +66,13 @@ interface PublicClinicCard {
   allow_email_booking: boolean;
 }
 
+const cityFilters = ['All Cities', 'Navi Mumbai', 'Mumbai', 'Thane'];
+
 const filters = [
   { key: 'all', label: 'All Facilities' },
   { key: 'hospital', label: 'Hospitals' },
   { key: 'clinic', label: 'Clinics' },
   { key: 'polyclinic', label: 'Polyclinics' },
-  { key: 'diagnostic', label: 'Diagnostics' },
   { key: 'online', label: 'Video Consult' },
   { key: 'emergency', label: '24×7 Emergency' },
 ];
@@ -86,6 +87,7 @@ function DirectoryInner() {
 
   const [clinics, setClinics] = useState<PublicClinicCard[]>([]);
   const [query, setQuery] = useState(initialQ);
+  const [activeCity, setActiveCity] = useState('All Cities');
   const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -102,6 +104,9 @@ function DirectoryInner() {
   }, []);
 
   const filtered = clinics.filter((c) => {
+    if (activeCity !== 'All Cities' && (c.city || '').toLowerCase() !== activeCity.toLowerCase()) {
+      return false;
+    }
     if (activeFilter === 'hospital' && c.organization_type !== 'hospital') return false;
     if (activeFilter === 'clinic' && c.organization_type !== 'clinic') return false;
     if (activeFilter === 'polyclinic' && c.organization_type !== 'polyclinic') return false;
@@ -141,7 +146,34 @@ function DirectoryInner() {
           />
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        {/* City Selector Pills (MMR: Navi Mumbai, Mumbai, Thane) */}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-teal-200 mr-1">
+            City:
+          </span>
+          {cityFilters.map((city) => {
+            const count =
+              city === 'All Cities'
+                ? clinics.length
+                : clinics.filter((c) => (c.city || '').toLowerCase() === city.toLowerCase()).length;
+            return (
+              <button
+                key={city}
+                type="button"
+                onClick={() => setActiveCity(city)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  activeCity === city
+                    ? 'bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 shadow-md'
+                    : 'bg-white/15 text-white ring-1 ring-white/25 hover:bg-white/25'
+                }`}
+              >
+                {city} {clinics.length > 0 ? `(${count})` : ''}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
           {filters.map((f) => (
             <button
               key={f.key}
@@ -332,17 +364,33 @@ function DirectoryInner() {
                         >
                           <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                         </a>
+                      ) : c.phone ? (
+                        <a
+                          href={`tel:${c.phone}`}
+                          className="flex items-center justify-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
+                        >
+                          <PhoneCall className="h-3.5 w-3.5" /> Call Desk
+                        </a>
                       ) : (
                         <div />
                       )}
-                      {mailHref && (
+                      {mailHref ? (
                         <a
                           href={mailHref}
                           className="flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-100"
                         >
                           <Mail className="h-3.5 w-3.5" /> Email Book
                         </a>
-                      )}
+                      ) : mapsHref ? (
+                        <a
+                          href={mapsHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
+                        >
+                          <MapPin className="h-3.5 w-3.5" /> Directions
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 </div>
