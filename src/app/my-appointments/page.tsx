@@ -128,7 +128,7 @@ function MyAppointmentsInner() {
     setItems((prev) =>
       prev.map((row) => (row.id === a.id ? { ...row, status: 'Cancelled' } : row))
     );
-    setToast('Appointment cancel kar diya gaya. Clinic team ko notify ho gaya hai.');
+    setToast('Appointment cancelled. The clinic team has been notified.');
     setTimeout(() => setToast(''), 4000);
   }
 
@@ -324,7 +324,7 @@ function MyAppointmentsInner() {
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-extrabold text-slate-900">My Appointments</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Apna registered Mobile Number (ya Email) enter karke apni saari bookings track, reschedule ya cancel karein.
+          Enter your registered mobile number (or email) to track, reschedule, or cancel your appointments.
         </p>
 
         <form onSubmit={handleSearch} className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -385,9 +385,9 @@ function MyAppointmentsInner() {
 
       {searched && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center">
-          <p className="text-sm font-bold text-slate-800">Koi appointment nahi mila</p>
+          <p className="text-sm font-bold text-slate-800">No appointments found</p>
           <p className="mt-1 text-xs text-slate-500">
-            Check karein ki aapne booking ke time jo mobile number ya email diya tha wahi enter kiya hai.
+            Please verify that you entered the same mobile number or email used during booking.
           </p>
           <Link
             href="/clinics"

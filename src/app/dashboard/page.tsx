@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   History,
   ImagePlus,
@@ -23,6 +24,7 @@ import {
   MessageCircle,
   Phone,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Search,
@@ -32,6 +34,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Tv,
   UploadCloud,
   UserCheck,
   Users,
@@ -44,8 +47,9 @@ import QrPosterStudio from '@/components/QrPosterStudio';
 import RoiReportTab from '@/components/RoiReportTab';
 import PatientHistoryModal from '@/components/PatientHistoryModal';
 import HospitalSetupTab from '@/components/HospitalSetupTab';
+import LiveQueueTab from '@/components/LiveQueueTab';
 
-type TabKey = 'overview' | 'add' | 'all' | 'hospital' | 'qr' | 'roi' | 'settings';
+type TabKey = 'overview' | 'queue' | 'add' | 'all' | 'hospital' | 'qr' | 'roi' | 'settings';
 
 const badgeStyles: Record<AppointmentStatus, string> = {
   Scheduled: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
@@ -180,7 +184,7 @@ export default function DashboardPage() {
 
       if (profErr || !profile) {
         setSetupIssue(
-          'Aapka account profile database me nahi mila. Kripya Supabase SQL Editor me Super Admin profile query run karein.'
+          'Your account profile was not found in the database. Please verify your profile entry in Supabase.'
         );
         setLoading(false);
         return;
@@ -195,7 +199,7 @@ export default function DashboardPage() {
 
       if (!profile.clinic_id) {
         setSetupIssue(
-          'Is account ke saath koi clinic linked nahi hai. Apne Agency Super Admin panel (/admin) se pehle clinic assign karein.'
+          'No hospital or clinic is linked to this account. Please assign a facility in the Super Admin panel (/admin).'
         );
         setLoading(false);
         return;
@@ -224,7 +228,7 @@ export default function DashboardPage() {
 
       if (clinicErr || !c) {
         setSetupIssue(
-          clinicErr?.message || 'Clinic record load nahi ho paya. Please contact your admin.'
+          clinicErr?.message || 'Unable to load facility record. Please contact your administrator.'
         );
         setLoading(false);
         return;
@@ -282,7 +286,7 @@ export default function DashboardPage() {
   function processPhotoFile(file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      notify('Please sirf image file (JPG, PNG, WEBP) select karein.', true);
+      notify('Please select a valid image file (JPG, PNG, or WEBP).', true);
       return;
     }
     setScanSuccess(false);
@@ -304,7 +308,7 @@ export default function DashboardPage() {
         const compressed = canvas.toDataURL('image/jpeg', 0.82);
         setPhotoPreview(compressed);
         setPhotoBase64(compressed.split(',')[1]);
-        notify('Photo ready! Ab "AI Se Auto-Fill Karein" button click karein.');
+        notify('Photo ready! Click "Auto-Fill with AI" to extract appointment details.');
       };
       img.src = String(ev.target?.result || '');
     };
@@ -330,7 +334,7 @@ export default function DashboardPage() {
 
   async function runPhotoScan() {
     if (!photoBase64) {
-      notify('Pehle register ya prescription ki photo upload karein.', true);
+      notify('Please upload a register or prescription photo first.', true);
       return;
     }
     setScanning(true);
@@ -372,13 +376,13 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!clinic) {
       notify(
-        'Koi clinic loaded nahi hai. Pehle Admin Panel (/admin) se clinic create karke login karein.',
+        'No facility is loaded. Please create and assign a clinic in the Admin Panel (/admin) first.',
         true
       );
       return;
     }
     if (!form.patient_name.trim()) {
-      notify('Patient Name zaroori hai.', true);
+      notify('Patient Name is required.', true);
       return;
     }
 
@@ -432,12 +436,12 @@ export default function DashboardPage() {
           }),
         });
         if (!emailRes.ok) {
-          notify('Appointment saved! (Confirmation email send nahi ho paya — Resend key check karein.)');
+          notify('Appointment saved! (Confirmation email could not be sent — check your Resend API key.)');
         } else {
-          notify('Appointment save aur confirmation email send ho gaya!');
+          notify('Appointment saved and confirmation email sent!');
         }
       } else {
-        notify('Appointment successfully save ho gaya!');
+        notify('Appointment saved successfully!');
       }
 
       setForm({
@@ -501,7 +505,7 @@ export default function DashboardPage() {
 
   async function triggerEmail(type: 'followup' | 'review' | 'digest' | 'noshow', appointmentId?: string) {
     if (!clinic) {
-      notify('Koi clinic loaded nahi hai.', true);
+      notify('No facility is loaded.', true);
       return;
     }
     const res = await fetch('/api/email/send', {
@@ -517,7 +521,7 @@ export default function DashboardPage() {
   async function addBlockedSlot(e: FormEvent) {
     e.preventDefault();
     if (!clinic) {
-      notify('Koi clinic loaded nahi hai.', true);
+      notify('No facility is loaded.', true);
       return;
     }
     setSavingSlot(true);
@@ -534,13 +538,13 @@ export default function DashboardPage() {
       if (error) {
         notify(
           error.message.includes('relation')
-            ? 'Pehle Supabase SQL Editor me upgrade_v2.sql run karein.'
+            ? 'Please run supabase/upgrade_v2.sql in the Supabase SQL Editor first.'
             : error.message,
           true
         );
         return;
       }
-      notify('Leave / time-slot block save ho gaya!');
+      notify('Leave / time-slot block saved!');
       loadData();
     } finally {
       setSavingSlot(false);
@@ -607,7 +611,7 @@ export default function DashboardPage() {
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
     if (!clinic) {
-      notify('Koi clinic loaded nahi hai. Pehle /admin se clinic assign karein.', true);
+      notify('No facility is loaded. Please assign a clinic from /admin first.', true);
       return;
     }
     setSavingSettings(true);
@@ -629,7 +633,7 @@ export default function DashboardPage() {
           };
           const fallback = await supabase.from('clinics').update(basicPayload).eq('id', clinic.id);
           if (fallback.error) return notify(fallback.error.message, true);
-          notify('Basic settings saved! Advanced booking options save karne ke liye Supabase me upgrade_v3.sql run karein.');
+          notify('Basic settings saved! Run supabase/upgrade_v3.sql in Supabase to enable advanced booking options.');
           loadData();
           return;
         }
@@ -688,12 +692,63 @@ export default function DashboardPage() {
   const publicBookingUrl =
     typeof window !== 'undefined' && clinic ? `${window.location.origin}/book/${clinic.slug}` : '';
 
+  function exportAppointmentsCsv() {
+    const header = [
+      'Booking Ref',
+      'OPD Token',
+      'Patient Name',
+      'Phone',
+      'Email',
+      'Date',
+      'Time',
+      'Department',
+      'Doctor',
+      'Visit Mode',
+      'Priority',
+      'Service / Reason',
+      'Status',
+      'Source',
+      'DPDP Consent',
+    ];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredAll.map((a) =>
+      [
+        a.booking_ref || '',
+        a.token_number || '',
+        a.patient_name,
+        a.phone,
+        a.email,
+        a.appointment_date,
+        a.appointment_time,
+        a.department_name || '',
+        a.doctor_name || clinic?.doctor_name || '',
+        a.visit_mode === 'online' ? 'Video/Call' : 'In-Clinic',
+        a.priority || 'normal',
+        a.service_name || a.reason,
+        a.status,
+        a.source,
+        a.consent_given ? 'YES' : 'NO',
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${clinic?.slug || 'clinic'}-appointments-${today}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notify(`Exported ${filteredAll.length} records to CSV!`);
+  }
+
   function renderCard(a: Appointment, mode: 'today' | 'followup' | 'upcoming' | 'noshow') {
     const clinicName = clinic?.name || 'Clinic';
-    const followMsg = `Namaste ${a.patient_name}, aapki consultation ${a.appointment_date} ko ${clinicName} me hui thi aur doctor ne ${a.follow_up_days || 'follow-up'} days ka follow-up bataya tha. Aap abhi tak visit nahi kar paye hain. Appointment book karne ke liye reply karein.`;
-    const noShowMsg = `Namaste ${a.patient_name}, aapka appointment ${a.appointment_date} (${a.appointment_time}) ko ${clinicName} me scheduled tha lekin aap visit nahi kar paye. Kya hum naya slot book kar dein?`;
-    const apptMsg = `Namaste ${a.patient_name}, ${clinicName} se reminder: Aapka appointment ${a.appointment_date} ko ${a.appointment_time} baje hai. Confirm ya reschedule karne ke liye reply karein.`;
-    const reviewMsg = `Namaste ${a.patient_name}, ${clinicName} visit karne ke liye thank you! Please Google par review dein: ${clinic?.gmb_review_link || ''}`;
+    const followMsg = `Hello ${a.patient_name}, following up on your consultation at ${clinicName} on ${a.appointment_date}. Your doctor recommended a ${a.follow_up_days || 'scheduled'} day follow-up. Reply to book your next slot.`;
+    const noShowMsg = `Hello ${a.patient_name}, we missed you at your scheduled appointment on ${a.appointment_date} (${a.appointment_time}) at ${clinicName}. Would you like to reschedule?`;
+    const apptMsg = `Hello ${a.patient_name}, reminder from ${clinicName}: Your appointment is on ${a.appointment_date} at ${a.appointment_time}. Reply to confirm or reschedule.`;
+    const reviewMsg = `Hello ${a.patient_name}, thank you for visiting ${clinicName}! We would appreciate a quick Google review: ${clinic?.gmb_review_link || ''}`;
 
     const waHref = buildWhatsAppLink(
       a.phone,
@@ -954,28 +1009,43 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Modern Gradient Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-teal-900/10 bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+      {/* Modern 3D Gradient Top Bar */}
+      <header className="hero-mesh sticky top-0 z-20 text-white shadow-lg no-print">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold ring-1 ring-white/25">
+            <div className="icon-pod-3d flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-400 text-lg font-extrabold text-slate-950">
               {(clinic?.name || 'C').slice(0, 1).toUpperCase()}
             </div>
             <div>
-              <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-                {clinic?.name || 'ClinicFlow Dashboard'}
-              </h1>
-              <p className="text-xs text-teal-100">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
+                  {clinic?.name || 'ClinicFlow Pro Dashboard'}
+                </h1>
+                <span className="hidden sm:inline-block rounded-full bg-emerald-400/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/30">
+                  3D Pro
+                </span>
+              </div>
+              <p className="text-xs text-slate-200">
                 {clinic?.doctor_name || 'Doctor'} • Today: {today}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {clinic && (
+              <a
+                href={`/queue/${clinic.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold ring-1 ring-white/20 hover:bg-white/25"
+              >
+                <Tv className="h-3.5 w-3.5 text-emerald-300" /> TV Queue
+              </a>
+            )}
             {role === 'super_admin' && (
               <Link
                 href="/admin"
-                className="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+                className="rounded-xl bg-white/15 px-3 py-2 text-xs font-bold ring-1 ring-white/20 hover:bg-white/25"
               >
                 Admin Panel
               </Link>
@@ -983,21 +1053,21 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setTab('add')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-teal-900 shadow-xs hover:bg-teal-50"
+              className="btn-3d inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 px-3.5 py-2 text-xs font-extrabold text-slate-950"
             >
               <Plus className="h-3.5 w-3.5" /> New Appointment
             </button>
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold ring-1 ring-white/20 hover:bg-white/25"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
             <button
               type="button"
               onClick={logout}
-              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/25"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold ring-1 ring-white/20 hover:bg-white/25"
             >
               <LogOut className="h-3.5 w-3.5" /> Logout
             </button>
@@ -1005,7 +1075,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6">
         {/* Setup Issue Alert (Never silently fail!) */}
         {setupIssue && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 shadow-xs">
@@ -1025,11 +1095,12 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Modern Segmented Tab Bar */}
-        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs w-fit print:hidden">
+        {/* Modern 3D Segmented Tab Bar */}
+        <div className="panel-3d-shell flex flex-wrap gap-1.5 rounded-2xl p-1.5 w-fit no-print">
           {(
             [
               ['overview', 'Today & Follow-Ups', CalendarCheck],
+              ['queue', 'Live OPD Queue', Tv],
               ['add', 'Add / Photo Scan', Camera],
               ['all', 'All Patients', Users],
               ['hospital', 'Depts & Doctors', Building2],
@@ -1069,48 +1140,44 @@ export default function DashboardPage() {
             {/* OVERVIEW TAB */}
             {tab === 'overview' && (
               <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                   {[
                     {
-                      label: 'Aaj ke Appointments',
+                      label: "Today's Appointments",
                       value: todayAppointments.length,
                       icon: Calendar,
-                      tone: 'bg-teal-50 text-teal-700',
-                      num: 'text-teal-800',
+                      grad: 'from-teal-600 to-emerald-600',
                     },
                     {
                       label: 'Follow-Ups Due / Overdue',
                       value: followUpsDue.length,
                       icon: AlertCircle,
-                      tone: 'bg-amber-50 text-amber-600',
-                      num: 'text-amber-700',
+                      grad: 'from-amber-500 to-orange-600',
                     },
                     {
                       label: 'Confirmed',
                       value: appointments.filter((a) => a.status === 'Confirmed').length,
                       icon: CheckCircle2,
-                      tone: 'bg-blue-50 text-blue-600',
-                      num: 'text-blue-700',
+                      grad: 'from-blue-600 to-indigo-600',
                     },
                     {
                       label: 'Completed Visits',
                       value: appointments.filter((a) => a.status === 'Completed').length,
                       icon: UserCheck,
-                      tone: 'bg-emerald-50 text-emerald-600',
-                      num: 'text-emerald-700',
+                      grad: 'from-emerald-600 to-teal-700',
                     },
                   ].map((k) => {
                     const Icon = k.icon;
                     return (
                       <div
                         key={k.label}
-                        className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+                        className={`stat-3d flex items-center justify-between rounded-2xl bg-gradient-to-br ${k.grad} p-5 text-white`}
                       >
                         <div>
-                          <div className={`text-3xl font-extrabold ${k.num}`}>{k.value}</div>
-                          <div className="mt-0.5 text-xs font-medium text-slate-500">{k.label}</div>
+                          <div className="text-3xl font-extrabold">{k.value}</div>
+                          <div className="mt-0.5 text-xs font-semibold text-white/90">{k.label}</div>
                         </div>
-                        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${k.tone}`}>
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
                           <Icon className="h-5 w-5" />
                         </div>
                       </div>
@@ -1118,25 +1185,41 @@ export default function DashboardPage() {
                   })}
                 </div>
 
-                <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <section className="card-3d space-y-3 rounded-3xl p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-bold text-slate-900">
-                      Aaj Ke Appointments <span className="text-xs font-medium text-slate-400">({today})</span>
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      Today&apos;s Appointments <span className="text-xs font-medium text-slate-400">({today})</span>
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => setTab('add')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Patient
-                    </button>
+                    <div className="flex flex-wrap gap-2 no-print">
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Print Schedule
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTab('queue')}
+                        className="inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
+                      >
+                        <Tv className="h-3.5 w-3.5" /> Open Queue
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTab('add')}
+                        className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Patient
+                      </button>
+                    </div>
                   </div>
                   {todayAppointments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center">
                       <CalendarCheck className="h-8 w-8 text-slate-300" />
-                      <p className="mt-2 text-sm font-semibold text-slate-700">Aaj koi appointment nahi hai</p>
+                      <p className="mt-2 text-sm font-semibold text-slate-700">No appointments scheduled for today</p>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        Photo scan se ya manual form se pehla appointment add karein.
+                        Add your first appointment using AI Photo Scan or the manual entry form.
                       </p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button
@@ -1165,7 +1248,7 @@ export default function DashboardPage() {
                   </div>
                   {followUpsDue.length === 0 ? (
                     <p className="text-xs text-amber-900/70">
-                      Koi overdue follow-up nahi hai — sabhi patients updated hain!
+                      No overdue follow-ups — all patients are up to date!
                     </p>
                   ) : (
                     followUpsDue.map((a) => renderCard(a, 'followup'))
@@ -1184,7 +1267,7 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <p className="text-xs text-rose-800/80">
-                      Yeh patients apni scheduled date par visit nahi kar paye — 1 click me recovery email ya WhatsApp bhej kar wapas book karein!
+                      These patients missed their scheduled appointment — send a 1-click recovery email or WhatsApp message to rebook them.
                     </p>
                     {noShows.map((a) => renderCard(a, 'noshow'))}
                   </section>
@@ -1193,7 +1276,7 @@ export default function DashboardPage() {
                 <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                   <h2 className="text-base font-bold text-slate-900">Upcoming Appointments</h2>
                   {upcoming.length === 0 ? (
-                    <p className="text-xs text-slate-500">Koi upcoming appointment scheduled nahi hai.</p>
+                    <p className="text-xs text-slate-500">No upcoming appointments scheduled.</p>
                   ) : (
                     upcoming.slice(0, 12).map((a) => renderCard(a, 'upcoming'))
                   )}
@@ -1215,7 +1298,7 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Register, appointment slip ya prescription ki photo upload karein — form automatically bhar jayega.
+                    Upload a photo of your register, appointment slip, or prescription — AI will auto-fill the form.
                   </p>
 
                   {/* Hidden File Inputs */}
@@ -1277,10 +1360,10 @@ export default function DashboardPage() {
                           <UploadCloud className="h-7 w-7" />
                         </div>
                         <p className="mt-3 text-sm font-bold text-slate-800">
-                          Click karke photo select karein
+                          Click to select a photo
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          ya image yahan drag &amp; drop karein (JPG, PNG, WEBP)
+                          or drag &amp; drop an image here (JPG, PNG, WEBP)
                         </p>
                       </>
                     )}
@@ -1312,11 +1395,11 @@ export default function DashboardPage() {
                   >
                     {scanning ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" /> AI Photo Read Kar Raha Hai...
+                        <Loader2 className="h-4 w-4 animate-spin" /> Reading photo with AI...
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-4 w-4" /> AI Se Auto-Fill Karein
+                        <Sparkles className="h-4 w-4" /> Auto-Fill with AI
                       </>
                     )}
                   </button>
@@ -1324,7 +1407,7 @@ export default function DashboardPage() {
                   {scanSuccess && (
                     <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      Details auto-fill ho gayi! Right side me verify karke Save karein.
+                      Details auto-filled! Please verify on the right and click Save.
                     </div>
                   )}
                 </section>
@@ -1337,7 +1420,7 @@ export default function DashboardPage() {
                   <div>
                     <h2 className="text-base font-bold text-slate-900">New Appointment Entry</h2>
                     <p className="text-xs text-slate-500">
-                      Follow-up days set karne par system automatic reminder bhejega agar patient visit nahi kare.
+                      Setting follow-up days triggers an automatic reminder if the patient hasn&apos;t revisited.
                     </p>
                   </div>
 
@@ -1450,7 +1533,7 @@ export default function DashboardPage() {
                       onChange={(e) => setForm({ ...form, send_email: e.target.checked })}
                       className="h-4 w-4 accent-teal-700"
                     />
-                    Patient ko confirmation email bhi bhejein (agar email diya hai)
+                    Send confirmation email to patient (if email is provided)
                   </label>
 
                   <button
@@ -1472,14 +1555,30 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {/* LIVE QUEUE TAB */}
+            {tab === 'queue' && clinic && (
+              <LiveQueueTab
+                clinic={clinic}
+                todayAppointments={todayAppointments}
+                onQuickStatus={quickStatus}
+              />
+            )}
+
             {/* ALL PATIENTS TAB */}
             {tab === 'all' && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="card-3d rounded-3xl p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-base font-bold text-slate-900">
+                  <h2 className="text-base font-extrabold text-slate-900">
                     All Patients <span className="text-slate-400">({filteredAll.length})</span>
                   </h2>
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={exportAppointmentsCsv}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Export CSV
+                    </button>
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
@@ -1507,7 +1606,7 @@ export default function DashboardPage() {
                 </div>
                 {filteredAll.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10 text-center text-xs text-slate-500">
-                    Koi patient record nahi mila.
+                    No patient records found.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1623,7 +1722,7 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(publicBookingUrl);
-                          notify('Booking link copied! GMB profile ya WhatsApp par share karein.');
+                          notify('Booking link copied! Share it on your Google Profile or WhatsApp.');
                         }}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
                       >
@@ -1631,7 +1730,7 @@ export default function DashboardPage() {
                       </button>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `Namaste! ${clinic?.name || 'Clinic'} me apna appointment online, WhatsApp ya email se book karne ke liye is link par click karein: ${publicBookingUrl}`
+                          `Hello! Book your appointment at ${clinic?.name || 'our clinic'} online, via WhatsApp, or by email: ${publicBookingUrl}`
                         )}`}
                         target="_blank"
                         rel="noreferrer"
@@ -1719,7 +1818,7 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">
-                        Avg Consultation Fee (₹ — ROI Report ke liye)
+                        Avg Consultation Fee (₹ — for ROI Report)
                       </label>
                       <input
                         type="number"
@@ -1918,7 +2017,7 @@ export default function DashboardPage() {
                         Hospital / Facility Profile &amp; Branding
                       </h3>
                       <p className="text-xs text-slate-600">
-                        Chhote clinics se lekar multi-specialty hospitals tak — directory badges, emergency desk aur custom theme colour set karein.
+                        Configure directory badges, 24×7 emergency desk, and brand theme color for clinics or multi-specialty hospitals.
                       </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2082,7 +2181,7 @@ export default function DashboardPage() {
                       <CalendarOff className="h-4 w-4 text-rose-600" /> Doctor Leave &amp; Time-Slot Blocking
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Chhutti ka din ya lunch/surgery break block karein — public booking link (/book/slug) par patients woh slots book nahi kar payenge!
+                      Block holidays, lunch hours, or surgery breaks — patients will not be able to book those slots online.
                     </p>
                   </div>
                   <form onSubmit={addBlockedSlot} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
@@ -2145,7 +2244,7 @@ export default function DashboardPage() {
 
                   <div className="space-y-2 pt-2">
                     {blockedSlots.length === 0 ? (
-                      <p className="text-xs text-slate-400">Abhi koi date ya slot blocked nahi hai.</p>
+                      <p className="text-xs text-slate-400">No dates or time slots are currently blocked.</p>
                     ) : (
                       blockedSlots.map((b) => (
                         <div

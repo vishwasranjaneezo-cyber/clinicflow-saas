@@ -121,29 +121,36 @@ export default function AdminPage() {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="sticky top-0 z-20 bg-teal-800 text-white shadow-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <div className="min-h-screen bg-slate-100/70">
+      <header className="hero-mesh sticky top-0 z-20 text-white shadow-lg">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div>
-            <h1 className="text-lg font-bold">Agency Super Admin</h1>
-            <p className="text-xs text-teal-100">Manage all SEO / GMB Clinic Clients from one place</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">Super Admin Console</h1>
+              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/30">
+                3D Pro Panel
+              </span>
+            </div>
+            <p className="text-xs text-slate-200">
+              Manage all multi-specialty hospitals, polyclinics, and client clinics from one secure workspace
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={loadClinics}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25 ring-1 ring-white/20"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
             <button
               onClick={() => setShowCreate((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-teal-900 hover:bg-teal-50"
+              className="btn-3d inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 px-3.5 py-2 text-xs font-extrabold text-slate-950"
             >
-              <Plus className="h-3.5 w-3.5" /> Add Clinic
+              <Plus className="h-3.5 w-3.5" /> Add Facility
             </button>
             <button
               onClick={logout}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25 ring-1 ring-white/20"
             >
               <LogOut className="h-3.5 w-3.5" /> Logout
             </button>
@@ -151,29 +158,29 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="text-2xl font-extrabold text-teal-700">{clinics.length}</div>
-            <div className="text-xs text-slate-500">Total Clinics</div>
+      <main className="mx-auto max-w-7xl px-4 py-7 space-y-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="stat-3d rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 p-5 text-white">
+            <div className="text-3xl font-extrabold">{clinics.length}</div>
+            <div className="mt-0.5 text-xs font-semibold text-teal-100">Total Facilities</div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="text-2xl font-extrabold text-emerald-700">
+          <div className="stat-3d rounded-2xl bg-gradient-to-br from-emerald-600 to-green-600 p-5 text-white">
+            <div className="text-3xl font-extrabold">
               {clinics.filter((c) => c.active).length}
             </div>
-            <div className="text-xs text-slate-500">Active Clinics</div>
+            <div className="mt-0.5 text-xs font-semibold text-emerald-100">Active Online</div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="text-2xl font-extrabold text-slate-900">
+          <div className="stat-3d rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white">
+            <div className="text-3xl font-extrabold">
               {clinics.reduce((s, c) => s + c.total_appointments, 0)}
             </div>
-            <div className="text-xs text-slate-500">Total Appointments</div>
+            <div className="mt-0.5 text-xs font-semibold text-indigo-100">Total Appointments</div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="text-2xl font-extrabold text-blue-700">
+          <div className="stat-3d rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-600 p-5 text-white">
+            <div className="text-3xl font-extrabold">
               {clinics.reduce((s, c) => s + c.completed_appointments, 0)}
             </div>
-            <div className="text-xs text-slate-500">Completed Visits</div>
+            <div className="mt-0.5 text-xs font-semibold text-blue-100">Completed Visits</div>
           </div>
         </div>
 
@@ -294,41 +301,51 @@ export default function AdminPage() {
           </form>
         )}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-4 text-base font-bold text-slate-900">Your Client Clinics</h2>
+        <div className="panel-3d-shell rounded-3xl p-6">
+          <h2 className="mb-4 text-base font-extrabold text-slate-900">Registered Hospitals &amp; Clinics</h2>
           {loading ? (
-            <p className="py-8 text-center text-sm text-slate-500">Loading clinics...</p>
+            <p className="py-8 text-center text-sm text-slate-500">Loading facilities...</p>
           ) : clinics.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">
-              Abhi koi clinic add nahi hai. Upar &ldquo;Add Clinic&rdquo; click karke pehla client banayein!
+              No facilities added yet. Click &ldquo;Add Facility&rdquo; above to create your first client account.
             </p>
           ) : (
             <div className="space-y-3">
               {clinics.map((c) => {
                 const bookUrl = `${origin}/book/${c.slug}`;
+                const queueUrl = `${origin}/queue/${c.slug}`;
                 return (
                   <div
                     key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+                    className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
                   >
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900">{c.name}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-slate-900">{c.name}</span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
                             c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
                           }`}
                         >
                           {c.active ? 'Active' : 'Paused'}
                         </span>
+                        {c.organization_type && (
+                          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200">
+                            {c.organization_type}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 text-xs text-slate-600">
                         {c.doctor_name} ({c.doctor_email}) {c.assistant_email ? `• Asst: ${c.assistant_email}` : ''}
                       </div>
                       <div className="mt-1 text-xs text-slate-500">
-                        Appointments: <b>{c.total_appointments}</b> | Completed: <b>{c.completed_appointments}</b> | Booking Link:{' '}
-                        <a href={bookUrl} target="_blank" rel="noreferrer" className="text-teal-700 hover:underline">
+                        Appointments: <b>{c.total_appointments}</b> | Completed: <b>{c.completed_appointments}</b> | Booking:{' '}
+                        <a href={bookUrl} target="_blank" rel="noreferrer" className="font-semibold text-teal-700 hover:underline">
                           /book/{c.slug}
+                        </a>{' '}
+                        | TV Queue:{' '}
+                        <a href={queueUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 hover:underline">
+                          /queue/{c.slug}
                         </a>
                       </div>
                     </div>
@@ -336,36 +353,44 @@ export default function AdminPage() {
                       <button
                         onClick={() => {
                           navigator.clipboard.writeText(bookUrl);
-                          notify('GMB Booking link copied!');
+                          notify('Booking link copied to clipboard!');
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold hover:bg-slate-50"
                       >
-                        <Copy className="h-3.5 w-3.5" /> Copy Booking URL
+                        <Copy className="h-3.5 w-3.5" /> Copy Link
                       </button>
+                      <a
+                        href={queueUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+                      >
+                        TV Queue
+                      </a>
                       <a
                         href={bookUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold hover:bg-slate-50"
                       >
                         <ExternalLink className="h-3.5 w-3.5" /> Open
                       </a>
                       <button
                         onClick={() => sendTestDigest(c.id)}
-                        className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                        className="rounded-xl bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
                       >
                         Test Digest
                       </button>
                       <button
                         onClick={() => toggleActive(c)}
-                        className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
+                        className="rounded-xl bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-600"
                       >
                         {c.active ? 'Pause' : 'Activate'}
                       </button>
                       <button
                         onClick={() => deleteClinic(c)}
-                        className="inline-flex items-center rounded-lg bg-red-600 p-1.5 text-white hover:bg-red-700"
-                        title="Delete clinic"
+                        className="inline-flex items-center rounded-xl bg-rose-600 p-1.5 text-white hover:bg-rose-700"
+                        title="Delete facility"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

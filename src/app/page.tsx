@@ -39,21 +39,21 @@ export default function HomePage() {
       gradient: 'from-teal-600 to-emerald-500',
       badge: 'Instant Slot',
       title: 'Online Portal Booking',
-      desc: 'Hospital, Department aur Doctor choose karein. Morning/Afternoon/Evening live slots aur OPD Token (`OPD-001`) instantly milta hai.',
+      desc: 'Choose your hospital, department, and doctor. View live Morning, Afternoon & Evening slots and receive an instant OPD Token (OPD-001).',
     },
     {
       icon: MessageCircle,
       gradient: 'from-emerald-600 to-green-500',
       badge: '1-Tap Chat',
       title: 'Book via WhatsApp',
-      desc: 'Pre-filled booking message seedhe hospital/clinic WhatsApp number par jaata hai — fast reception confirmation aur updates.',
+      desc: 'Send a pre-filled booking message directly to the hospital or clinic WhatsApp desk for rapid confirmation and live updates.',
     },
     {
       icon: Mail,
       gradient: 'from-blue-600 to-indigo-600',
       badge: 'Self-Service',
       title: 'Email Confirmation & Links',
-      desc: 'Google Calendar invite, printable OPD pass, aur email ke andar hi 1-click Reschedule / Cancel buttons milte hain.',
+      desc: 'Receive a Google Calendar invite, printable OPD slip, and 1-click Reschedule / Cancel self-service links right inside your email.',
     },
   ];
 
@@ -61,37 +61,37 @@ export default function HomePage() {
     {
       icon: Building2,
       title: 'Multi-Department & Multi-Doctor',
-      desc: 'Bade hospitals ke liye alag departments (Cardiology, Ortho, Dental, ENT) aur har doctor ke custom timings, fee & slots.',
+      desc: 'Separate hospital departments (Cardiology, Ortho, Dental, Pediatrics) with individual doctor schedules, fees, and custom slot durations.',
       color: 'text-indigo-700 bg-indigo-50',
     },
     {
       icon: Camera,
       title: 'AI Photo Register OCR',
-      desc: 'Paper OPD register ya prescription photo upload karein — Gemini AI details auto-read karke entry fill kar deta hai.',
+      desc: 'Upload a photo of your paper OPD register or prescription — Gemini AI automatically extracts details and fills the appointment form.',
       color: 'text-violet-700 bg-violet-50',
     },
     {
       icon: RefreshCw,
       title: 'Auto Follow-Up & No-Show Recovery',
-      desc: '15-day overdue follow-ups aur missed visits ko automated Email & WhatsApp recovery reminders bhejein.',
+      desc: 'Automated 15-day overdue follow-up reminders and missed-visit recovery via Email and 1-click WhatsApp messages.',
       color: 'text-amber-700 bg-amber-50',
     },
     {
       icon: Video,
       title: 'In-Clinic + Video Consultations',
-      desc: 'Ek hi booking page par dono modes enable karein — OPD walk-ins aur online video/phone consultations.',
+      desc: 'Support both OPD walk-ins and online video or phone consultations on a single unified booking page.',
       color: 'text-sky-700 bg-sky-50',
     },
     {
       icon: ShieldCheck,
       title: 'Strict RLS Data Isolation',
-      desc: 'Har hospital aur clinic ka data PostgreSQL Row Level Security se 100% isolated rehta hai — zero cross-leakage.',
+      desc: 'Every hospital and clinic operates inside its own PostgreSQL Row Level Security (RLS) boundary with zero cross-tenant leakage.',
       color: 'text-emerald-700 bg-emerald-50',
     },
     {
       icon: Lock,
       title: 'DPDP Consent & Audit Trail',
-      desc: 'Har patient booking par privacy consent timestamp record hota hai, rate limiting aur full security headers active hain.',
+      desc: 'Every patient booking records a timestamped privacy consent along with rate limiting, audit trails, and enterprise security headers.',
       color: 'text-rose-700 bg-rose-50',
     },
   ];
@@ -115,7 +115,7 @@ export default function HomePage() {
                 </span>
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-                Patients bina queue me lage department, doctor aur live slot book karein — aur Doctors/Hospitals payein OPD Queue Tokens, Multi-Doctor Scheduling, AI Photo OCR, Automated Follow-Ups aur Enterprise Privacy &amp; Security.
+                Let patients skip the line by choosing departments, doctors, and live slots online — while hospitals &amp; doctors get Live OPD Queue TV Displays, Multi-Doctor Scheduling, AI Photo OCR, Automated Follow-Ups, and Enterprise Security.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -329,10 +329,10 @@ export default function HomePage() {
                 <ShieldCheck className="h-3.5 w-3.5" /> Healthcare-Grade Security &amp; Privacy
               </span>
               <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
-                Aapka Data, Aapka Control — Built-in Protection
+                Your Data, Your Control — Built-In Protection
               </h2>
               <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                PostgreSQL Row Level Security (RLS), HTTPS/TLS encryption, rate-limiting anti-spam shields, cryptographic one-time tokens, full audit logs, aur DPDP Act 2023 aligned Privacy Policy &amp; explicit booking consent.
+                PostgreSQL Row Level Security (RLS), HTTPS/TLS encryption, sliding-window rate limiting, cryptographic one-time tokens, full audit logs, and a DPDP Act 2023-aligned Privacy Policy with explicit booking consent.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

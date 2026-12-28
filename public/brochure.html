@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicFlow Pro — हिंदी ब्रोशर और उपयोग गाइड</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+      line-height: 1.65;
+      padding: 20px;
+    }
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, .25);
+    }
+    .toolbar button, .toolbar a {
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #052e2b;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .toolbar a.secondary {
+      background: rgba(255,255,255,.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    .page {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, .14);
+      page-break-after: always;
+    }
+    .hero {
+      background: radial-gradient(at 15% 20%, rgba(13, 148, 136, 0.9), transparent 55%),
+                  radial-gradient(at 85% 15%, rgba(79, 70, 229, 0.85), transparent 52%),
+                  #0b1f3a;
+      color: #fff;
+      padding: 46px 42px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, .22);
+      border: 1px solid rgba(52, 211, 153, .45);
+      color: #a7f3d0;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 36px; line-height: 1.25; font-weight: 800; margin-bottom: 12px; }
+    .hero p { font-size: 15px; color: #e2e8f0; max-width: 680px; }
+    .body { padding: 34px 42px; }
+    h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 3px solid #0d9488;
+      display: inline-block;
+    }
+    h3 { font-size: 15px; font-weight: 800; color: #0f766e; margin-bottom: 4px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 6px 14px -6px rgba(15, 23, 42, .08);
+    }
+    .card.teal { background: #f0fdfa; border-color: #99f6e4; }
+    .card.indigo { background: #eef2ff; border-color: #c7d2fe; }
+    .card.amber { background: #fffbeb; border-color: #fde68a; }
+    .card.rose { background: #fff1f2; border-color: #fecdd3; }
+    .card.emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .card p, .card li { font-size: 13px; color: #334155; }
+    .steps { counter-reset: step; display: grid; gap: 12px; margin-top: 14px; }
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: #f8fafc;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d9488, #4f46e5);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .demo-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      border-radius: 18px;
+      padding: 22px 26px;
+      margin-top: 22px;
+    }
+    .demo-box a { color: #5eead4; font-weight: 700; word-break: break-all; }
+    .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; font-size: 13px; }
+    .cred {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .cred code { color: #6ee7b7; font-size: 14px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
+    th { background: #0f766e; color: #fff; font-weight: 700; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .footer-strip {
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 16px 42px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .grid-3, .grid-2, .demo-grid { grid-template-columns: 1fr; }
+      .hero, .body { padding: 26px 20px; }
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .page { box-shadow: none; margin: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div><strong>ClinicFlow Pro</strong> — हिंदी ब्रोशर और यूज़र गाइड (Print / PDF Ready)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="secondary" href="/">← Open Live App</a>
+      <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- PAGE 1: COVER & OVERVIEW -->
+  <section class="page">
+    <div class="hero">
+      <div class="badge">✨ Hospitals, Polyclinics &amp; Clinics के लिए आधुनिक स्मार्ट सिस्टम</div>
+      <h1>ClinicFlow Pro<br />डिजिटल अपॉइंटमेंट और OPD मैनेजमेंट</h1>
+      <p>
+        अब मरीज बिना लाइन में लगे <strong>ऑनलाइन पोर्टल, WhatsApp और Email</strong> से अपॉइंटमेंट बुक कर सकते हैं —
+        और हॉस्पिटल / डॉक्टर को मिलता है <strong>3D आधुनिक डैशबोर्ड, लाइव OPD टोकन TV डिस्प्ले, मल्टी-डॉक्टर शेड्यूलिंग,
+        AI फोटो स्कैन, ऑटो फॉलो-अप और एंटरप्राइज़ डेटा सुरक्षा।</strong>
+      </p>
+    </div>
+    <div class="body">
+      <h2>यह किसके लिए बनाया गया है?</h2>
+      <div class="grid-3">
+        <div class="card teal">
+          <h3>🏥 बड़े हॉस्पिटल</h3>
+          <p>मल्टी-स्पेशलिटी विभाग (Cardiology, Ortho, Pediatrics), कई डॉक्टरों का शेड्यूल, 24×7 इमरजेंसी नंबर, बेड व TPA बैज और लॉबी TV टोकन डिस्प्ले।</p>
+        </div>
+        <div class="card indigo">
+          <h3>🩺 सिंगल व पॉलीक्लिनिक</h3>
+          <p>सरल ऑनलाइन बुकिंग लिंक (`/book/slug`), WhatsApp बुकिंग, कस्टम स्लॉट टाइमिंग, छुट्टी/लंच ब्लॉक और रिसेप्शन QR पोस्टर।</p>
+        </div>
+        <div class="card emerald">
+          <h3>👨‍👩‍👧 मरीज (Patients)</h3>
+          <p>मोबाइल से 30 सेकंड में स्लॉट बुकिंग, तुरंत OPD टोकन, प्रिंटेबल स्लिप, Google Calendar इनवाइट और खुद से Reschedule / Cancel करने की सुविधा।</p>
+        </div>
+      </div>
+
+      <div class="demo-box">
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#5eead4;font-weight:800;">Live Demo Links &amp; Test Login</div>
+        <div class="demo-grid">
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">मुख्य वेबसाइट और डायरेक्टरी</div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app" target="_blank">clinicflow-saas-pi.vercel.app</a></div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app/clinics" target="_blank">/clinics</a> • <a href="https://clinicflow-saas-pi.vercel.app/book/apex-hospital" target="_blank">/book/apex-hospital</a></div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">लाइव लॉबी TV टोकन डिस्प्ले</div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app/queue/apex-hospital" target="_blank">/queue/apex-hospital</a></div>
+            <div style="font-size:11px;color:#cbd5e1;">(हर 15 सेकंड में ऑटो-अपडेट होता है)</div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">डेमो डॉक्टर लॉगिन (/login)</div>
+            <div>Email: <code>demo@apexhospital.in</code></div>
+            <div>Password: <code>Demo@12345</code></div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">मरीज ट्रैकिंग डेमो (/my-appointments)</div>
+            <div>Mobile: <code>9999900001</code></div>
+            <div>Refs: <code>CF-DEMO01</code>, <code>CF-DEMO02</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>ClinicFlow Pro • Secure Multi-Tenant Healthcare SaaS</span>
+      <span>पृष्ठ 1 / 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 2: PATIENT GUIDE -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">मरीजों (Patients) के लिए आसान गाइड</div>
+      <h1 style="font-size:28px;">मरीज अपॉइंटमेंट कैसे बुक और मैनेज करें?</h1>
+      <p>बिना किसी लॉगिन या झंझट के केवल 1 मिनट में अपना OPD स्लॉट बुक करें।</p>
+    </div>
+    <div class="body">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>हॉस्पिटल या क्लिनिक चुनें</h3>
+            <p><code>/clinics</code> पेज खोलें। आप नाम, शहर, डॉक्टर, स्पेशलिटी या फ़िल्टर (Hospitals, Clinics, Video Consult, 24×7 Emergency) से खोज सकते हैं।</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Department, Doctor और Visit Mode चुनें</h3>
+            <p>बड़े हॉस्पिटल में पहले विभाग (जैसे Cardiology, Pediatrics) और डॉक्टर चुनें — वहाँ फ़ीस, योग्यता और टाइमिंग तुरंत दिखती है। <strong>In-Clinic / OPD</strong> या <strong>Video / Call</strong> चुनें।</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>तारीख और खाली समय (Slot) चुनें</h3>
+            <p>Morning, Afternoon और Evening के लाइव स्लॉट देखें। पहले से बुक या डॉक्टर की छुट्टी वाले स्लॉट अपने आप बंद (disabled) दिखते हैं — कोई डबल बुकिंग नहीं!</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>
+            <h3>अपनी जानकारी भरें और Consent दें</h3>
+            <p>नाम, मोबाइल नंबर, वैकल्पिक ईमेल, उम्र व समस्या लिखें। डेटा सुरक्षा के लिए <strong>Privacy Consent</strong> बॉक्स टिक करें।</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div>
+            <h3>3 तरीकों से बुक करें</h3>
+            <p><strong>Confirm Online</strong> (तुरंत OPD Token + Email), <strong>Book &amp; Send via WhatsApp</strong> (सीधे हॉस्पिटल WhatsApp पर मैसेज), या <strong>Book &amp; Send via Email</strong>।</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">6</div>
+          <div>
+            <h3>OPD स्लिप, कैलेंडर और सेल्फ-सर्विस</h3>
+            <p>बुकिंग के बाद <strong>OPD-001</strong> टोकन व <strong>Booking Ref</strong> मिलता है। स्लिप प्रिंट करें, Google Calendar में जोड़ें, या <code>/my-appointments</code> से कभी भी Reschedule / Cancel करें।</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>Emergency सूचना: गंभीर आपातस्थिति में तुरंत 108 / 112 पर कॉल करें।</span>
+      <span>पृष्ठ 2 / 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 3: DOCTOR & STAFF PANEL GUIDE -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">डॉक्टर और हॉस्पिटल स्टाफ के लिए गाइड</div>
+      <h1 style="font-size:28px;">प्रोफेशनल 3D English Dashboard का उपयोग</h1>
+      <p>डॉक्टर व रिसेप्शन पैनल पूरी तरह आसान और आधुनिक <strong>English</strong> में है ताकि सभी हॉस्पिटल स्टाफ आसानी से चला सकें।</p>
+    </div>
+    <div class="body">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%;">डैशबोर्ड टैब</th>
+            <th>यह क्या काम करता है और कैसे उपयोग करें</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Today &amp; Follow-Ups</strong></td>
+            <td>आज के सभी अपॉइंटमेंट, बकाया फॉलो-अप (15-day reminders), Missed Visits (No-Show Recovery), और <strong>Print Schedule</strong> बटन।</td>
+          </tr>
+          <tr>
+            <td><strong>Live OPD Queue</strong></td>
+            <td>मरीजों को 1-क्लिक में <em>Call / Confirm</em>, <em>Complete</em> या <em>Skip</em> करें। <strong>Open Lobby TV Display</strong> से वेटिंग रूम टीवी पर लाइव टोकन चलाएँ।</td>
+          </tr>
+          <tr>
+            <td><strong>Add / Photo Scan (AI)</strong></td>
+            <td>पुराने रजिस्टर या पर्चे की फोटो खींचकर अपलोड करें — <strong>Gemini AI</strong> नाम, मोबाइल, तारीख और कारण अपने आप भर देता है।</td>
+          </tr>
+          <tr>
+            <td><strong>All Patients + CSV</strong></td>
+            <td>सभी मरीजों को नाम, फोन या स्टेटस से खोजें, विज़िट हिस्ट्री देखें और <strong>Export CSV</strong> से पूरा Excel रिकॉर्ड डाउनलोड करें।</td>
+          </tr>
+          <tr>
+            <td><strong>Depts &amp; Doctors</strong></td>
+            <td>हॉस्पिटल के अलग-अलग विभाग (Wing/Floor के साथ) और हर डॉक्टर की फ़ीस, टाइमिंग, दिन व वीडियो कंसल्ट विकल्प जोड़ें।</td>
+          </tr>
+          <tr>
+            <td><strong>QR Posters</strong></td>
+            <td>रिसेप्शन डेस्क पर लगाने के लिए हाई-क्वालिटी <strong>Online Booking QR</strong> और <strong>Google Review QR</strong> पोस्टर डाउनलोड व प्रिंट करें।</td>
+          </tr>
+          <tr>
+            <td><strong>ROI Report</strong></td>
+            <td>मासिक कमाई का अनुमान, कुल विज़िट, ऑनलाइन बुकिंग और रिकवर फॉलो-अप की प्रिंट करने योग्य रिपोर्ट देखें व डॉक्टर को ईमेल करें।</td>
+          </tr>
+          <tr>
+            <td><strong>Settings &amp; Slots</strong></td>
+            <td>WhatsApp नंबर, टाइमिंग, सर्विसेज, हॉस्पिटल ब्रांड कलर, 24×7 इमरजेंसी नंबर, एम्बुलेंस/पार्किंग/TPA बैज और छुट्टी (Blocked Slots) सेट करें।</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card amber">
+          <h3>⚡ ऑटोमेशन (रोज़ सुबह)</h3>
+          <p>हर सुबह डॉक्टर व असिस्टेंट को आज के अपॉइंटमेंट का ईमेल डाइजेस्ट जाता है — जिसमें 1-क्लिक <strong>Confirm / Reschedule / Cancel / Done</strong> बटन होते हैं।</p>
+        </div>
+        <div class="card rose">
+          <h3>🌟 Google Review बूस्टर</h3>
+          <p>जैसे ही विज़िट <em>Completed</em> होती है, 1-क्लिक Email या WhatsApp से मरीज को सीधा Google Review लिंक भेजकर क्लिनिक की रैंकिंग बढ़ाएँ।</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>Staff Login: /login • Super Admin Panel: /admin</span>
+      <span>पृष्ठ 3 / 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 4: SECURITY & PRIVACY -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">सुरक्षा, डेटा सेफ़्टी और DPDP Act 2023</div>
+      <h1 style="font-size:28px;">आपका और आपके मरीजों का डेटा 100% सुरक्षित</h1>
+      <p>हॉस्पिटल स्तर की सुरक्षा और पारदर्शी प्राइवेसी पॉलिसी सिस्टम के अंदर ही बनी हुई है।</p>
+    </div>
+    <div class="body">
+      <div class="grid-2">
+        <div class="card emerald">
+          <h3>🔒 डेटा अलगाव (PostgreSQL RLS)</h3>
+          <p>हर हॉस्पिटल और क्लिनिक का अलग सुरक्षित ज़ोन है। क्लिनिक A का स्टाफ कभी भी क्लिनिक B के मरीज, डॉक्टर या लॉग्स नहीं देख सकता।</p>
+        </div>
+        <div class="card indigo">
+          <h3>🛡️ एन्क्रिप्टेड कनेक्शन व हेडर्स</h3>
+          <p>HTTPS/TLS एन्क्रिप्शन के साथ HSTS, X-Frame-Options (DENY), XSS सुरक्षा और रेट-लिमिटिंग स्पैम प्रोटेक्शन हर API पर सक्रिय है।</p>
+        </div>
+        <div class="card teal">
+          <h3>🔑 वन-टाइम सिक्योर टोकन</h3>
+          <p>ईमेल और Reschedule / Cancel लिंक में 144-बिट रैंडम टोकन होता है, जिससे मरीज केवल अपना ही अपॉइंटमेंट बदल सकता है।</p>
+        </div>
+        <div class="card amber">
+          <h3>📝 DPDP सहमति व ऑडिट लॉग</h3>
+          <p>हर बुकिंग पर मरीज की प्राइवेसी सहमति (Consent Timestamp) और हर स्टाफ एक्शन <code>activity_logs</code> में सुरक्षित दर्ज होता है।</p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:26px;">नए हॉस्पिटल / क्लिनिक को चालू करने के 4 कदम</h2>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div><strong>Super Admin (/admin)</strong> से नया हॉस्पिटल/क्लिनिक और डॉक्टर/असिस्टेंट लॉगिन बनाएँ।</div></div>
+        <div class="step"><div class="step-num">2</div><div><strong>Settings &amp; Slots</strong> में टाइमिंग, फ़ीस, WhatsApp नंबर, सर्विसेज व थीम कलर सेट करें।</div></div>
+        <div class="step"><div class="step-num">3</div><div><strong>Depts &amp; Doctors</strong> में विभाग व डॉक्टर जोड़ें (बड़े हॉस्पिटल के लिए)।</div></div>
+        <div class="step"><div class="step-num">4</div><div><strong>QR Posters</strong> प्रिंट करके रिसेप्शन पर लगाएँ और <code>/book/slug</code> लिंक Google Profile (GMB) पर जोड़ें!</div></div>
+      </div>
+
+      <div class="card" style="margin-top:20px;text-align:center;">
+        <p style="font-size:13px;color:#334155;">
+          सुरक्षा और नियम विस्तार से पढ़ें:
+          <a href="https://clinicflow-saas-pi.vercel.app/security" target="_blank" style="color:#0f766e;font-weight:700;">/security</a> •
+          <a href="https://clinicflow-saas-pi.vercel.app/privacy" target="_blank" style="color:#0f766e;font-weight:700;">/privacy</a> •
+          <a href="https://clinicflow-saas-pi.vercel.app/terms" target="_blank" style="color:#0f766e;font-weight:700;">/terms</a>
+        </p>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>ClinicFlow Pro — Hospitals &amp; Clinics Platform</span>
+      <span>पृष्ठ 4 / 4</span>
+    </div>
+  </section>
+</body>
+</html>

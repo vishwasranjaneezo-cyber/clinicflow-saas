@@ -193,8 +193,8 @@ function ActionFormInner() {
           <CalendarOff className="h-4 w-4 shrink-0" />
           <span>
             {isFullDayLeave
-              ? `Doctor leave on ${newDate}. Kripya dusri date chunein.`
-              : `Clinic closed on ${getDayShortName(newDate)}. Kripya dusri date chunein.`}
+              ? `Doctor is unavailable on ${newDate}. Please select another date.`
+              : `Facility is closed on ${getDayShortName(newDate)}. Please select another date.`}
           </span>
         </div>
       )}

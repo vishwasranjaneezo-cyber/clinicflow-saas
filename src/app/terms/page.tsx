@@ -25,46 +25,46 @@ export default function TermsPage() {
           <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
             <div>
-              <strong>Medical Emergency Disclaimer:</strong> ClinicFlow Pro sirf appointment scheduling aur communication management platform hai. Yeh medical diagnosis, prescription ya emergency care provide nahi karta. Emergency me turant <strong>108 / 112</strong> call karein ya nearest hospital emergency room jayein.
+              <strong>Medical Emergency Disclaimer:</strong> ClinicFlow Pro is strictly an appointment scheduling and communication management platform. It does not provide medical diagnosis, prescriptions, or emergency care. In an emergency, call <strong>108 / 112</strong> or visit the nearest hospital emergency department immediately.
             </div>
           </div>
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">1. Platform Role</h2>
             <p className="mt-2 text-xs sm:text-sm">
-              ClinicFlow Pro hospitals, clinics, polyclinics aur diagnostic centers ko appointment booking, OPD token management, follow-up reminders aur review links manage karne ki software facility deta hai. Har medical consultation aur treatment ki zimmedari strictly concerned doctor aur hospital ki hoti hai.
+              ClinicFlow Pro provides hospitals, clinics, polyclinics, and diagnostic centers with software tools to manage appointment bookings, OPD tokens, follow-up reminders, and review requests. All clinical consultations and treatments remain the sole responsibility of the treating doctor and facility.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">2. Appointment Booking &amp; Confirmation</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs sm:text-sm">
-              <li>Online, WhatsApp ya Email booking request bhejne ke baad final confirmation hospital/clinic staff dwara di jaati hai.</li>
-              <li>Doctor ki emergency surgery, leave ya OPD delay ke kaaran appointment reschedule ya cancel ho sakta hai.</li>
-              <li>Patients ko sahi naam, mobile number aur booking details dena zaroori hai; fake ya spam bookings rate-limiting aur block ki ja sakti hain.</li>
+              <li>Final confirmation of Online, WhatsApp, or Email booking requests is provided by the concerned hospital/clinic staff.</li>
+              <li>Appointment times may be rescheduled or cancelled due to doctor emergencies, surgeries, or OPD delays.</li>
+              <li>Patients must provide accurate contact information; fake or spam requests may be rate-limited or blocked.</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">3. Cancellation &amp; Rescheduling</h2>
             <p className="mt-2 text-xs sm:text-sm">
-              Aap apne appointment ko Email confirmation link ya <Link href="/my-appointments" className="font-bold text-teal-700 underline">My Appointments</Link> portal se visit se pehle kabhi bhi reschedule ya cancel kar sakte hain. Refund/consultation fee policies directly concerned clinic/hospital dwara govern hoti hain.
+              You may reschedule or cancel your booking anytime prior to your visit using the confirmation email links or the <Link href="/my-appointments" className="font-bold text-teal-700 underline">My Appointments</Link> portal. Fee refunds and policies are governed directly by the concerned clinic or hospital.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">4. Hospital &amp; Clinic Staff Responsibilities</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs sm:text-sm">
-              <li>Apne staff logins aur passwords confidential rakhein aur unauthorized users ke saath share na karein.</li>
-              <li>Accurate clinic timings, emergency numbers, doctors ki qualifications aur fees maintain karein.</li>
-              <li>Patient data sirf legitimate healthcare aur appointment follow-up purposes ke liye use karein.</li>
+              <li>Keep staff login credentials confidential and never share accounts across unauthorized personnel.</li>
+              <li>Maintain accurate clinic timings, emergency numbers, doctor qualifications, and consultation fees.</li>
+              <li>Use patient data strictly for legitimate healthcare delivery and appointment communication.</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-lg font-extrabold text-slate-900">5. Privacy &amp; Security</h2>
             <p className="mt-2 text-xs sm:text-sm">
-              Is platform ka upyog karke aap hamari <Link href="/privacy" className="font-bold text-teal-700 underline">Privacy Policy</Link> aur <Link href="/security" className="font-bold text-teal-700 underline">Security Practices</Link> se agree karte hain.
+              By using this platform, you agree to our <Link href="/privacy" className="font-bold text-teal-700 underline">Privacy Policy</Link> and <Link href="/security" className="font-bold text-teal-700 underline">Security Practices</Link>.
             </p>
           </section>
         </div>

@@ -127,7 +127,7 @@ function DirectoryInner() {
             Find Hospitals, Polyclinics &amp; Doctors
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-slate-200">
-            Department, city, doctor ya facility search karein — Online Slot, WhatsApp ya Email se turant appointment book karein.
+            Search by department, city, doctor, or facility — book instantly via Online Slot, WhatsApp, or Email.
           </p>
         </div>
 
@@ -175,8 +175,8 @@ function DirectoryInner() {
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             {query || activeFilter !== 'all'
-              ? 'Filters reset karke dobara search karein.'
-              : 'Abhi koi active hospital ya clinic listed nahi hai.'}
+              ? 'Try clearing your search or selecting a different filter.'
+              : 'No active hospitals or clinics are listed yet.'}
           </p>
         </div>
       ) : (

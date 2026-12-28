@@ -109,7 +109,7 @@ export default function LoginPage() {
             </div>
             <h1 className="text-2xl font-extrabold text-slate-900">Sign in to ClinicFlow</h1>
             <p className="mt-1 text-xs text-slate-500">
-              Super Admin apna agency login use karein; Hospital / Doctor / Reception apne staff credentials se sign in karein.
+              Super Admins use your agency email; Hospital Admins, Doctors, and Reception staff sign in with your assigned credentials.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -152,15 +152,15 @@ export default function LoginPage() {
             </form>
 
             <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-3 text-center text-[11px] text-slate-600">
-              Patient hain? Login ki zaroorat nahi!{' '}
+              Are you a patient? No login required!{' '}
               <Link href="/clinics" className="font-bold text-teal-700 hover:underline">
-                Book Slot
+                Book a Slot
               </Link>{' '}
-              ya{' '}
+              or open{' '}
               <Link href="/my-appointments" className="font-bold text-teal-700 hover:underline">
                 My Bookings
-              </Link>{' '}
-              kholen.
+              </Link>
+              .
             </div>
           </div>
         </div>

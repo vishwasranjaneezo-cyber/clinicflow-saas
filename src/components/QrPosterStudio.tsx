@@ -58,7 +58,7 @@ export default function QrPosterStudio({ clinic, bookingUrl, onNotify }: Props) 
   async function downloadPoster(type: 'booking' | 'review') {
     const targetUrl = type === 'booking' ? bookingUrl : clinic.gmb_review_link;
     if (!targetUrl) {
-      onNotify('Pehle Settings tab me apna GMB Google Review Link save karein.', true);
+      onNotify('Please save your Google Review Link in the Settings tab first.', true);
       return;
     }
 
@@ -154,7 +154,7 @@ export default function QrPosterStudio({ clinic, bookingUrl, onNotify }: Props) 
       link.download = `${clinic.slug}-${type}-qr-poster.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-      onNotify(`${type === 'booking' ? 'Booking' : 'Google Review'} QR Poster download ho gaya!`);
+      onNotify(`${type === 'booking' ? 'Booking' : 'Google Review'} QR Poster downloaded!`);
     };
     img.src = qrDataUrl;
   }
@@ -165,7 +165,7 @@ export default function QrPosterStudio({ clinic, bookingUrl, onNotify }: Props) 
         <div>
           <h2 className="text-base font-bold text-slate-900">Reception QR Code Poster Generator</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            In high-resolution posters ko download ya print karke clinic reception desk par lagayein — direct online bookings &amp; Google reviews 3x fast badhenge!
+            Download or print these high-resolution posters for your reception desk to increase direct online bookings &amp; Google reviews.
           </p>
         </div>
         <button
@@ -231,7 +231,7 @@ export default function QrPosterStudio({ clinic, bookingUrl, onNotify }: Props) 
                 <img src={reviewQr} alt="Google Review QR Code" className="h-full w-full object-contain" />
               ) : (
                 <p className="px-3 text-xs text-slate-500">
-                  Settings tab me apna <b>GMB Google Review Link</b> add karein — QR automatically ban jayega!
+                  Add your <b>Google Review Link</b> in the Settings tab — the QR code will generate automatically!
                 </p>
               )}
             </div>

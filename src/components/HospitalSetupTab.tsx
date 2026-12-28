@@ -101,7 +101,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
   }
 
   async function deleteDepartment(id: string) {
-    if (!confirm('Is department ko delete karein?')) return;
+    if (!confirm('Delete this department?')) return;
     const supabase = createClient();
     const { error } = await supabase.from('departments').delete().eq('id', id);
     if (error) return onNotify(error.message, true);
@@ -148,7 +148,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
   }
 
   async function deleteDoctor(id: string) {
-    if (!confirm('Is doctor profile ko delete karein?')) return;
+    if (!confirm('Remove this doctor profile?')) return;
     const supabase = createClient();
     const { error } = await supabase.from('doctors').delete().eq('id', id);
     if (error) return onNotify(error.message, true);
@@ -161,11 +161,11 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 space-y-2">
         <div className="font-extrabold text-base">Supabase v4 Upgrade Required</div>
         <p className="text-xs leading-relaxed">
-          Multi-Department &amp; Multi-Doctor Hospital features enable karne ke liye Supabase SQL Editor me ek baar{' '}
+          To enable Multi-Department &amp; Multi-Doctor Hospital features, run{' '}
           <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-bold">
             supabase/upgrade_v4.sql
           </code>{' '}
-          run karein, phir page refresh karein.
+          in your Supabase SQL Editor and refresh this page.
         </p>
       </div>
     );
@@ -175,21 +175,21 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
     <div className="space-y-6">
       {/* Header Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white shadow-sm">
+        <div className="stat-3d rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white">
           <div className="text-xs font-bold uppercase tracking-wide text-indigo-100">
             Active Departments
           </div>
           <div className="mt-1 text-3xl font-extrabold">{departments.length}</div>
           <div className="mt-1 text-[11px] text-indigo-100">Cardiology, Pediatrics, Dental, etc.</div>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 p-5 text-white shadow-sm">
+        <div className="stat-3d rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 p-5 text-white">
           <div className="text-xs font-bold uppercase tracking-wide text-teal-100">
             Doctors on Roster
           </div>
           <div className="mt-1 text-3xl font-extrabold">{doctors.length}</div>
           <div className="mt-1 text-[11px] text-teal-100">Individual fees &amp; time slots</div>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 p-5 text-white shadow-sm">
+        <div className="stat-3d rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 p-5 text-white">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-300">
             Patient Booking View
           </div>
@@ -199,7 +199,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
       </div>
 
       {/* Departments Manager */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <div className="card-3d rounded-3xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
             <Building2 className="h-5 w-5" />
@@ -256,7 +256,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
           <p className="text-xs text-slate-400">Loading departments...</p>
         ) : departments.length === 0 ? (
           <p className="text-xs text-slate-400">
-            Abhi koi department add nahi hua hai. Upar form se add karein (single clinic ke liye optional hai).
+            No departments added yet. Use the form above to add one (optional for single clinics).
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -285,7 +285,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
       </div>
 
       {/* Doctors Roster Manager */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <div className="card-3d rounded-3xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
             <UserRound className="h-5 w-5" />
@@ -293,7 +293,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
           <div>
             <h2 className="text-base font-extrabold text-slate-900">Doctors Roster &amp; Schedules</h2>
             <p className="text-xs text-slate-500">
-              Har doctor ke alag fee, qualification, available days aur slot timings set karein.
+              Configure individual fees, qualifications, available days, and time-slot schedules per doctor.
             </p>
           </div>
         </div>
@@ -423,7 +423,7 @@ export default function HospitalSetupTab({ clinic, onNotify }: Props) {
 
         {doctors.length === 0 ? (
           <p className="text-xs text-slate-400">
-            Abhi koi separate doctor profile nahi hai (default clinic doctor use hoga).
+            No separate doctor profiles configured yet (the default clinic doctor will be used).
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 pt-2">

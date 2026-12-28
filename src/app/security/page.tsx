@@ -21,37 +21,37 @@ export default function SecurityPage() {
       icon: Database,
       color: 'from-teal-500 to-emerald-500',
       title: 'Strict Hospital & Clinic Data Isolation (RLS)',
-      desc: 'Database level par PostgreSQL Row Level Security (RLS) enforce hai. Ek hospital ya clinic ka staff kisi bhi dusre hospital ke patients, appointments, doctors, ya logs ko kabhi view ya edit nahi kar sakta.',
+      desc: 'PostgreSQL Row Level Security (RLS) is strictly enforced at the database layer. Staff from one hospital or clinic can never view or modify another facility’s patients, doctors, or logs.',
     },
     {
       icon: Lock,
       color: 'from-indigo-500 to-blue-500',
       title: 'End-to-End Encrypted Connections & Headers',
-      desc: 'Saara web traffic HTTPS/TLS 1.3 se encrypted rehta hai. Enterprise HTTP headers (HSTS, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy) har response par active hain.',
+      desc: 'All traffic is encrypted over HTTPS/TLS 1.3. Enterprise HTTP headers (HSTS, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy, Permissions-Policy) are active on every response.',
     },
     {
       icon: KeyRound,
       color: 'from-violet-500 to-purple-500',
       title: 'Cryptographic One-Time Action Tokens',
-      desc: 'Email aur self-service Reschedule / Cancel links random 144-bit cryptographic action tokens use karte hain. Patients bina kisi aur ka data dekhe sirf apna hi appointment update kar sakte hain.',
+      desc: 'Email and self-service Reschedule/Cancel links use random 144-bit cryptographic action tokens so patients can manage only their own appointment without accessing anyone else’s data.',
     },
     {
       icon: Shield,
       color: 'from-amber-500 to-orange-500',
       title: 'Rate Limiting & Anti-Spam Protection',
-      desc: 'Public booking aur tracking APIs par sliding-window rate limiting lagaya gaya hai taaki automated bots, fake bulk bookings aur brute-force phone lookups ko block kiya ja sake.',
+      desc: 'Public booking and tracking endpoints enforce sliding-window rate limiting to block automated bots, fake bulk bookings, and brute-force phone lookups.',
     },
     {
       icon: UserCheck,
       color: 'from-sky-500 to-cyan-500',
       title: 'Role-Based Access Control (RBAC)',
-      desc: 'Super Admin, Doctor, aur Reception/Assistant ke liye alag secure roles aur Supabase Auth sessions. Server-side API routes har sensitive action se pehle JWT session aur role verify karte hain.',
+      desc: 'Dedicated roles and authenticated Supabase sessions for Super Admins, Doctors, and Reception staff. Server-side API routes verify JWT session and role before every sensitive action.',
     },
     {
       icon: Activity,
       color: 'from-rose-500 to-pink-500',
       title: 'Complete Audit Trail & Consent Logging',
-      desc: 'Har booking (Online / WhatsApp / Email), cancellation, reschedule, follow-up email aur patient DPDP consent timestamp ke saath activity_logs me securely record hota hai.',
+      desc: 'Every booking (Online / WhatsApp / Email), cancellation, reschedule, follow-up email, and DPDP consent timestamp is securely recorded in activity_logs.',
     },
   ];
 
@@ -76,7 +76,7 @@ export default function SecurityPage() {
             Security, Encryption &amp; Data Safety Center
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-200 sm:text-base">
-            Chhote clinics se lekar bade multi-specialty hospitals tak — ClinicFlow Pro patient privacy, tenant isolation aur operational security ko core architecture me built-in rakhta hai.
+            From single clinics to large multi-specialty hospitals — ClinicFlow Pro builds patient privacy, strict tenant isolation, and operational security directly into its core architecture.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
@@ -179,11 +179,11 @@ export default function SecurityPage() {
             </h2>
             <ul className="mt-4 space-y-2.5 text-xs text-slate-700">
               {[
-                'Service-role keys sirf secure server-side APIs me use hoti hain — browser ko kabhi expose nahi hoti.',
-                'Saara HTML email output escapeHtml() se sanitize hota hai (XSS/injection protection).',
-                'Zod schema validation har booking & clinic onboarding API input ko check karta hai.',
-                'Double-booking checks aur doctor leave blocks server-side enforce kiye jaate hain.',
-                'Hospital admins ko apna booking data & records manage/delete karne ka full control milta hai.',
+                'Service-role keys are strictly confined to server-side APIs and never exposed to browsers.',
+                'All generated HTML emails sanitize dynamic values via escapeHtml() to prevent XSS/injection.',
+                'Zod schema validation verifies every booking and facility onboarding payload.',
+                'Double-booking checks and doctor leave blocks are enforced on the server.',
+                'Hospital admins retain full control to manage or delete their facility records.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -202,11 +202,11 @@ export default function SecurityPage() {
             </h2>
             <ul className="mt-4 space-y-2.5 text-xs text-slate-700">
               {[
-                'Production me Resend custom verified domain use karein (e.g. noreply@yourhospital.in).',
-                'Supabase Postgres daily automated backups aur Point-in-Time Recovery (Pro plan) enable rakhein.',
-                'Har staff member ke liye strong unique password aur alag individual login rakhein.',
-                'CRON_SECRET ko long random string (32+ chars) set karein.',
-                'Clinical records / prescriptions store karne se pehle apne legal counsel se DPDP / local healthcare compliance verify karein.',
+                'Verify a custom Resend sending domain for production (e.g., noreply@yourhospital.in).',
+                'Enable automated daily Postgres backups and Point-in-Time Recovery (Supabase Pro).',
+                'Assign strong, unique passwords and individual logins for every staff member.',
+                'Configure CRON_SECRET with a long cryptographically random string (32+ characters).',
+                'Review local healthcare & DPDP Act compliance with legal counsel when storing clinical records.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />

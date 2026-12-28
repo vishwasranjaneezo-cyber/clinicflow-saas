@@ -18,7 +18,7 @@ export default function SiteFooter() {
               </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
-              Multi-specialty hospitals, polyclinics aur doctors ke liye secure, colourful aur automated appointment platform — Online, WhatsApp &amp; Email booking ke saath.
+              A secure, modern, and automated appointment platform built for multi-specialty hospitals, polyclinics, and doctors — supporting Online, WhatsApp &amp; Email bookings.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 ring-1 ring-emerald-500/30">

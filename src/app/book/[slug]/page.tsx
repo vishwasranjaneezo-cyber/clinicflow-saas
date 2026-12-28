@@ -267,19 +267,19 @@ export default function PublicBookingPage() {
   async function submitBooking(source: 'public_booking' | 'whatsapp_booking' | 'email_booking') {
     setError('');
     if (!consentGiven) {
-      setError('Kripya Privacy Policy & Data Consent checkbox tick karein.');
+      setError('Please check the Privacy Policy & Data Consent box to continue.');
       return;
     }
     if (!form.patient_name.trim() || !form.phone.trim()) {
-      setError('Kripya apna Full Name aur Mobile Number enter karein.');
+      setError('Please enter your Full Name and Mobile Number.');
       return;
     }
     if (isClosedDay || isFullDayLeave) {
-      setError('Yeh date available nahi hai. Kripya koi dusri date chunein.');
+      setError('This date is unavailable. Please choose another date.');
       return;
     }
     if (!form.appointment_time || !selectedSlotAvailable) {
-      setError('Kripya available time slots me se ek slot select karein.');
+      setError('Please select one of the available time slots.');
       return;
     }
 
@@ -350,7 +350,7 @@ export default function PublicBookingPage() {
         window.location.href = buildMailtoLink(clinic.contact_email, subject, body);
       }
     } catch {
-      setError('Network error. Kripya dobara try karein.');
+      setError('Network error. Please try again.');
     } finally {
       setSubmittingMode('');
     }
@@ -617,7 +617,7 @@ export default function PublicBookingPage() {
                     Appointment Slip Generated!
                   </h2>
                   <p className="mt-1 text-xs text-slate-600">
-                    Clinic / Hospital staff aapko jaldi confirm kar denge. Email confirmation, calendar invite aur self-service links bhej diye gaye hain.
+                    The hospital / clinic staff will confirm your slot shortly. Confirmation details, calendar invite, and self-service links have been sent if you provided an email.
                   </p>
                 </div>
 
@@ -984,7 +984,7 @@ export default function PublicBookingPage() {
                   <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
                     <CalendarOff className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      {selectedDoctor ? `${selectedDoctor.name}` : 'Clinic'} {getDayShortName(form.appointment_date)} ko available nahi hain. Kripya koi aur date chunein.
+                      {selectedDoctor ? `${selectedDoctor.name}` : 'This facility'} is unavailable on {getDayShortName(form.appointment_date)}. Please select another date.
                     </span>
                   </div>
                 )}
@@ -1039,7 +1039,7 @@ export default function PublicBookingPage() {
                         required
                         value={form.patient_name}
                         onChange={(e) => setForm({ ...form, patient_name: e.target.value })}
-                        placeholder="Aapka poora naam"
+                        placeholder="Your full name"
                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600"
                       />
                     </div>
@@ -1116,7 +1116,7 @@ export default function PublicBookingPage() {
                   />
                   <span>
                     <ShieldCheck className="inline h-3.5 w-3.5 text-indigo-700 mr-1 -mt-0.5" />
-                    Main apni appointment details sirf <b>{clinic.name}</b> ke saath securely share karne aur WhatsApp/Email confirmation updates lene ki anumati deta/deti hoon.{' '}
+                    I consent to sharing my appointment details securely with <b>{clinic.name}</b> and receiving booking confirmation updates via WhatsApp/Email in accordance with the{' '}
                     <Link href="/privacy" target="_blank" className="font-bold text-indigo-700 underline">
                       Privacy Policy
                     </Link>{' '}
