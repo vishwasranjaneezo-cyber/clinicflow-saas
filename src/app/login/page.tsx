@@ -151,16 +151,32 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-3 text-center text-[11px] text-slate-600">
-              Are you a patient? No login required!{' '}
-              <Link href="/clinics" className="font-bold text-teal-700 hover:underline">
-                Book a Slot
-              </Link>{' '}
-              or open{' '}
-              <Link href="/my-appointments" className="font-bold text-teal-700 hover:underline">
-                My Bookings
-              </Link>
-              .
+            <div className="mt-5 rounded-2xl border border-teal-200 bg-teal-50/70 p-3.5 text-center space-y-2">
+              <div className="text-[11px] font-bold text-teal-900">
+                Want to explore the 3D Hospital Dashboard?
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('demo@apexhospital.in');
+                  setPassword('Demo@12345');
+                  setError('');
+                }}
+                className="btn-3d w-full rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-teal-800 transition"
+              >
+                Auto-Fill Live Hospital Demo Login
+              </button>
+              <div className="text-[11px] text-slate-600">
+                Are you a patient? No login required!{' '}
+                <Link href="/clinics" className="font-bold text-teal-700 hover:underline">
+                  Book a Slot
+                </Link>{' '}
+                or open{' '}
+                <Link href="/my-appointments" className="font-bold text-teal-700 hover:underline">
+                  My Bookings
+                </Link>
+                .
+              </div>
             </div>
           </div>
         </div>

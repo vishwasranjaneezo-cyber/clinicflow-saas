@@ -1150,7 +1150,7 @@ export default function PublicBookingPage() {
                   </button>
 
                   <div className="grid gap-2.5 sm:grid-cols-2">
-                    {clinic.allow_whatsapp_booking && (clinic.whatsapp_number || clinic.phone) && (
+                    {clinic.allow_whatsapp_booking && (clinic.whatsapp_number || clinic.phone) ? (
                       <button
                         type="button"
                         disabled={Boolean(submittingMode) || isClosedDay || isFullDayLeave}
@@ -1162,9 +1162,16 @@ export default function PublicBookingPage() {
                           ? 'Saving & Opening WhatsApp...'
                           : 'Book & Send via WhatsApp'}
                       </button>
-                    )}
+                    ) : clinic.phone ? (
+                      <a
+                        href={`tel:${clinic.phone}`}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-4 py-2.5 text-xs font-extrabold text-teal-800 hover:bg-teal-100"
+                      >
+                        <Phone className="h-4 w-4" /> Call Reception ({clinic.phone})
+                      </a>
+                    ) : null}
 
-                    {clinic.allow_email_booking && clinic.contact_email && (
+                    {clinic.allow_email_booking && clinic.contact_email ? (
                       <button
                         type="button"
                         disabled={Boolean(submittingMode) || isClosedDay || isFullDayLeave}
@@ -1176,7 +1183,16 @@ export default function PublicBookingPage() {
                           ? 'Saving & Opening Email...'
                           : 'Book & Send via Email'}
                       </button>
-                    )}
+                    ) : mapsUrl ? (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100"
+                      >
+                        <MapPin className="h-4 w-4" /> Open Google Maps Directions
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               </form>

@@ -209,13 +209,47 @@ function DirectoryInner() {
             No hospitals or clinics matched
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            {query || activeFilter !== 'all'
+            {query || activeFilter !== 'all' || activeCity !== 'All Cities'
               ? 'Try clearing your search or selecting a different filter.'
               : 'No active hospitals or clinics are listed yet.'}
           </p>
+          {(query || activeFilter !== 'all' || activeCity !== 'All Cities') && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setActiveCity('All Cities');
+                setActiveFilter('all');
+              }}
+              className="mt-4 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+            >
+              Reset All Filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+            <span>
+              Showing <b className="text-slate-900">{filtered.length}</b> of{' '}
+              <b className="text-slate-900">{clinics.length}</b> verified hospitals &amp; clinics
+              {activeCity !== 'All Cities' ? ` in ${activeCity}` : ''}
+            </span>
+            {(query || activeFilter !== 'all' || activeCity !== 'All Cities') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setActiveCity('All Cities');
+                  setActiveFilter('all');
+                }}
+                className="font-bold text-teal-700 hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((c) => {
             const grad = getBrandGradient(c.brand_color);
             const waHref =
@@ -401,6 +435,7 @@ function DirectoryInner() {
             );
           })}
         </div>
+        </>
       )}
     </main>
   );
