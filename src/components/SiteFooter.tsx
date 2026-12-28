@@ -112,6 +112,16 @@ export default function SiteFooter() {
                   Terms of Service &amp; Disclaimers
                 </Link>
               </li>
+              <li>
+                <a href="/ClinicFlow_Pro_English_Brochure.pdf" download className="text-emerald-300 font-bold hover:text-emerald-200 transition">
+                  ⬇ Download Brochure (English PDF)
+                </a>
+              </li>
+              <li>
+                <a href="/ClinicFlow_Pro_Hindi_Brochure.pdf" download className="text-teal-300 font-bold hover:text-teal-200 transition">
+                  ⬇ Download Brochure (Hindi PDF)
+                </a>
+              </li>
             </ul>
             <p className="mt-4 rounded-xl bg-white/5 p-2.5 text-[10px] leading-relaxed text-slate-400 ring-1 ring-white/10">
               <strong className="text-amber-300">Emergency Notice:</strong> For life-threatening emergencies, please call <strong className="text-white">108 / 112</strong> or visit the nearest hospital emergency department immediately.
