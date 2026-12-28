@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   AlertCircle,
   BarChart3,
+  Building2,
   Calendar,
   CalendarCheck,
   CalendarOff,
@@ -37,13 +38,14 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ActivityLog, Appointment, AppointmentStatus, BlockedSlot, Clinic, UserRole } from '@/lib/types';
+import { ActivityLog, Appointment, AppointmentStatus, BlockedSlot, BrandColor, Clinic, OrganizationType, UserRole } from '@/lib/types';
 import { addDaysToDate, buildWhatsAppLink, getTodayIST } from '@/lib/utils';
 import QrPosterStudio from '@/components/QrPosterStudio';
 import RoiReportTab from '@/components/RoiReportTab';
 import PatientHistoryModal from '@/components/PatientHistoryModal';
+import HospitalSetupTab from '@/components/HospitalSetupTab';
 
-type TabKey = 'overview' | 'add' | 'all' | 'qr' | 'roi' | 'settings';
+type TabKey = 'overview' | 'add' | 'all' | 'hospital' | 'qr' | 'roi' | 'settings';
 
 const badgeStyles: Record<AppointmentStatus, string> = {
   Scheduled: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
@@ -121,7 +123,28 @@ export default function DashboardPage() {
     doctor_email: '',
     assistant_email: '',
     phone: '',
+    whatsapp_number: '',
     address: '',
+    city: '',
+    organization_type: 'clinic' as OrganizationType,
+    accreditation: '',
+    emergency_phone: '',
+    total_beds: 0,
+    parking_available: false,
+    ambulance_available: false,
+    insurance_accepted: false,
+    languages_spoken: 'English, Hindi',
+    brand_color: 'teal' as BrandColor,
+    specialty: '',
+    bio: '',
+    services_list: 'General Consultation, Follow-Up Checkup, Health Checkup, Emergency / Urgent',
+    open_time: '09:30',
+    close_time: '20:00',
+    slot_duration: 30,
+    closed_days: 'Sun',
+    allow_online_consultation: true,
+    allow_whatsapp_booking: true,
+    allow_email_booking: true,
     gmb_review_link: '',
     digest_hour: 8,
     consultation_fee: 500,
@@ -214,7 +237,30 @@ export default function DashboardPage() {
         doctor_email: c.doctor_email || '',
         assistant_email: c.assistant_email || '',
         phone: c.phone || '',
+        whatsapp_number: c.whatsapp_number || '',
         address: c.address || '',
+        city: c.city || '',
+        organization_type: (c.organization_type as OrganizationType) || 'clinic',
+        accreditation: c.accreditation || '',
+        emergency_phone: c.emergency_phone || '',
+        total_beds: c.total_beds ?? 0,
+        parking_available: Boolean(c.parking_available),
+        ambulance_available: Boolean(c.ambulance_available),
+        insurance_accepted: Boolean(c.insurance_accepted),
+        languages_spoken: c.languages_spoken || 'English, Hindi',
+        brand_color: (c.brand_color as BrandColor) || 'teal',
+        specialty: c.specialty || '',
+        bio: c.bio || '',
+        services_list:
+          c.services_list ||
+          'General Consultation, Follow-Up Checkup, Health Checkup, Emergency / Urgent',
+        open_time: c.open_time || '09:30',
+        close_time: c.close_time || '20:00',
+        slot_duration: c.slot_duration || 30,
+        closed_days: c.closed_days ?? 'Sun',
+        allow_online_consultation: c.allow_online_consultation !== false,
+        allow_whatsapp_booking: c.allow_whatsapp_booking !== false,
+        allow_email_booking: c.allow_email_booking !== false,
         gmb_review_link: c.gmb_review_link || '',
         digest_hour: c.digest_hour ?? 8,
         consultation_fee: c.consultation_fee ?? 500,
@@ -568,7 +614,27 @@ export default function DashboardPage() {
     try {
       const supabase = createClient();
       const { error } = await supabase.from('clinics').update(settingsForm).eq('id', clinic.id);
-      if (error) return notify(error.message, true);
+      if (error) {
+        if (error.message.includes('column')) {
+          const basicPayload = {
+            name: settingsForm.name,
+            doctor_name: settingsForm.doctor_name,
+            doctor_email: settingsForm.doctor_email,
+            assistant_email: settingsForm.assistant_email,
+            phone: settingsForm.phone,
+            address: settingsForm.address,
+            gmb_review_link: settingsForm.gmb_review_link,
+            digest_hour: settingsForm.digest_hour,
+            consultation_fee: settingsForm.consultation_fee,
+          };
+          const fallback = await supabase.from('clinics').update(basicPayload).eq('id', clinic.id);
+          if (fallback.error) return notify(fallback.error.message, true);
+          notify('Basic settings saved! Advanced booking options save karne ke liye Supabase me upgrade_v3.sql run karein.');
+          loadData();
+          return;
+        }
+        return notify(error.message, true);
+      }
       notify('Clinic settings saved!');
       loadData();
     } finally {
@@ -664,7 +730,42 @@ export default function DashboardPage() {
               )}
               {a.source === 'public_booking' && (
                 <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">
-                  GMB Link
+                  Online Portal
+                </span>
+              )}
+              {a.source === 'whatsapp_booking' && (
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                  WhatsApp Book
+                </span>
+              )}
+              {a.source === 'email_booking' && (
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 ring-1 ring-blue-200">
+                  Email Book
+                </span>
+              )}
+              {a.visit_mode === 'online' && (
+                <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 ring-1 ring-purple-200">
+                  Video/Call
+                </span>
+              )}
+              {a.token_number && (
+                <span className="rounded-md bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-emerald-300">
+                  {a.token_number}
+                </span>
+              )}
+              {a.department_name && (
+                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-200">
+                  {a.department_name}
+                </span>
+              )}
+              {a.consent_given && (
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                  DPDP ✓
+                </span>
+              )}
+              {a.priority === 'urgent' && (
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-300">
+                  URGENT
                 </span>
               )}
             </div>
@@ -931,6 +1032,7 @@ export default function DashboardPage() {
               ['overview', 'Today & Follow-Ups', CalendarCheck],
               ['add', 'Add / Photo Scan', Camera],
               ['all', 'All Patients', Users],
+              ['hospital', 'Depts & Doctors', Building2],
               ['qr', 'QR Posters', QrCode],
               ['roi', 'ROI Report', BarChart3],
               ['settings', 'Settings & Slots', Settings],
@@ -1482,6 +1584,10 @@ export default function DashboardPage() {
             )}
 
             {/* QR POSTERS TAB */}
+            {tab === 'hospital' && clinic && (
+              <HospitalSetupTab clinic={clinic} onNotify={notify} />
+            )}
+
             {tab === 'qr' && clinic && (
               <QrPosterStudio clinic={clinic} bookingUrl={publicBookingUrl} onNotify={notify} />
             )}
@@ -1496,25 +1602,43 @@ export default function DashboardPage() {
               <div className="space-y-5">
                 {publicBookingUrl && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-emerald-50 p-4">
-                    <div>
+                    <div className="min-w-[220px]">
                       <div className="text-xs font-bold uppercase tracking-wide text-teal-800">
-                        Your GMB Public Booking Link
+                        Your Customer Booking &amp; Portal Links
                       </div>
                       <div className="mt-0.5 break-all text-sm font-semibold text-teal-950">
                         {publicBookingUrl}
                       </div>
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-teal-700">
+                        <a href="/clinics" target="_blank" rel="noreferrer" className="hover:underline">
+                          All Clinics Directory (/clinics)
+                        </a>
+                        <a href="/my-appointments" target="_blank" rel="noreferrer" className="hover:underline">
+                          Patient Self-Service (/my-appointments)
+                        </a>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(publicBookingUrl);
-                          notify('Booking link copied! GMB profile par lagayein.');
+                          notify('Booking link copied! GMB profile ya WhatsApp par share karein.');
                         }}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
                       >
                         <Copy className="h-3.5 w-3.5" /> Copy Link
                       </button>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `Namaste! ${clinic?.name || 'Clinic'} me apna appointment online, WhatsApp ya email se book karne ke liye is link par click karein: ${publicBookingUrl}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" /> Share on WA
+                      </a>
                       <a
                         href={publicBookingUrl}
                         target="_blank"
@@ -1620,6 +1744,313 @@ export default function DashboardPage() {
                       placeholder="Full clinic address"
                       className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                     />
+                  </div>
+
+                  {/* v3 Advanced Customer Booking Settings */}
+                  <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-4 space-y-3.5">
+                    <div>
+                      <h3 className="text-sm font-bold text-teal-900">
+                        Customer Booking Portal, WhatsApp &amp; Email Options
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Patients aapke booking page (/book/{clinic?.slug || 'slug'}) par yeh timings, services aur booking options dekhenge.
+                      </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                          WhatsApp Booking Number
+                        </label>
+                        <input
+                          value={settingsForm.whatsapp_number}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, whatsapp_number: e.target.value })
+                          }
+                          placeholder="919876543210 (blank = Clinic Phone)"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                          Specialty / Tagline
+                        </label>
+                        <input
+                          value={settingsForm.specialty}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, specialty: e.target.value })
+                          }
+                          placeholder="e.g. Dentist, Skin Specialist, Physician"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Open Time</label>
+                        <input
+                          type="time"
+                          value={settingsForm.open_time}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, open_time: e.target.value })
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Close Time</label>
+                        <input
+                          type="time"
+                          value={settingsForm.close_time}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, close_time: e.target.value })
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                          Slot Duration (Minutes)
+                        </label>
+                        <select
+                          value={settingsForm.slot_duration}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              slot_duration: parseInt(e.target.value, 10) || 30,
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        >
+                          <option value={15}>15 mins</option>
+                          <option value={20}>20 mins</option>
+                          <option value={30}>30 mins</option>
+                          <option value={45}>45 mins</option>
+                          <option value={60}>60 mins</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                          Weekly Closed Days
+                        </label>
+                        <input
+                          value={settingsForm.closed_days}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, closed_days: e.target.value })
+                          }
+                          placeholder="Sun (or Sun, Wed; blank = open all days)"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Services Offered (comma separated)
+                      </label>
+                      <input
+                        value={settingsForm.services_list}
+                        onChange={(e) =>
+                          setSettingsForm({ ...settingsForm, services_list: e.target.value })
+                        }
+                        placeholder="General Consultation, Follow-Up Checkup, Dental Cleaning"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Short Clinic Bio (shown to patients)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={settingsForm.bio}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, bio: e.target.value })}
+                        placeholder="e.g. 12+ years experience in painless dental care and family medicine."
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-teal-600"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-semibold text-slate-700">
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.allow_online_consultation}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              allow_online_consultation: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-teal-700"
+                        />
+                        Allow Online / Video Consultation
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.allow_whatsapp_booking}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              allow_whatsapp_booking: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-emerald-600"
+                        />
+                        Allow WhatsApp Booking
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.allow_email_booking}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              allow_email_booking: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-blue-600"
+                        />
+                        Allow Email Booking
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* v4 Hospital & Facility Profile */}
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3.5">
+                    <div>
+                      <h3 className="text-sm font-bold text-indigo-950">
+                        Hospital / Facility Profile &amp; Branding
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Chhote clinics se lekar multi-specialty hospitals tak — directory badges, emergency desk aur custom theme colour set karein.
+                      </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Facility Type</label>
+                        <select
+                          value={settingsForm.organization_type}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              organization_type: e.target.value as OrganizationType,
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        >
+                          <option value="clinic">Single Clinic</option>
+                          <option value="polyclinic">Polyclinic</option>
+                          <option value="hospital">Multi-Specialty Hospital</option>
+                          <option value="diagnostic">Diagnostic Center</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">City</label>
+                        <input
+                          value={settingsForm.city}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, city: e.target.value })}
+                          placeholder="e.g. Mumbai / Pune / Delhi"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Brand Theme Color</label>
+                        <select
+                          value={settingsForm.brand_color}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              brand_color: e.target.value as BrandColor,
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        >
+                          <option value="teal">Teal &amp; Emerald</option>
+                          <option value="blue">Royal Blue &amp; Cyan</option>
+                          <option value="indigo">Indigo &amp; Violet</option>
+                          <option value="emerald">Forest Emerald</option>
+                          <option value="rose">Coral Rose</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Accreditation</label>
+                        <input
+                          value={settingsForm.accreditation}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, accreditation: e.target.value })
+                          }
+                          placeholder="e.g. NABH / ISO 9001"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">24×7 Emergency Helpline</label>
+                        <input
+                          value={settingsForm.emergency_phone}
+                          onChange={(e) =>
+                            setSettingsForm({ ...settingsForm, emergency_phone: e.target.value })
+                          }
+                          placeholder="+91 9876543210"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">Total Beds (Hospital)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={settingsForm.total_beds}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              total_beds: parseInt(e.target.value, 10) || 0,
+                            })
+                          }
+                          placeholder="0"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-semibold text-slate-700">
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.ambulance_available}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              ambulance_available: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-rose-600"
+                        />
+                        24×7 Ambulance Available
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.parking_available}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              parking_available: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-sky-600"
+                        />
+                        Parking Available
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.insurance_accepted}
+                          onChange={(e) =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              insurance_accepted: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-emerald-600"
+                        />
+                        Cashless Insurance / TPA Accepted
+                      </label>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <button

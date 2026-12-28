@@ -1,5 +1,12 @@
 import { Appointment, Clinic } from './types';
-import { escapeHtml, getAppUrl } from './utils';
+import {
+  buildGoogleCalendarUrl,
+  buildWhatsAppLink,
+  escapeHtml,
+  formatTime12h,
+  getAppUrl,
+  getBookingRef,
+} from './utils';
 
 interface SendEmailInput {
   to: string | string[];
@@ -40,7 +47,7 @@ export async function sendEmail({ to, cc, subject, html }: SendEmailInput) {
 }
 
 function actionBtn(href: string, label: string, bg: string): string {
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;margin:2px 6px 4px 0;padding:7px 12px;background:${bg};color:#fff;text-decoration:none;border-radius:6px;font-size:12px;font-weight:700;">${escapeHtml(label)}</a>`;
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;margin:2px 6px 6px 0;padding:8px 14px;background:${bg};color:#fff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:700;">${escapeHtml(label)}</a>`;
 }
 
 export function buildDoctorDigestHtml(
@@ -58,11 +65,12 @@ export function buildDoctorDigestHtml(
           .map((a) => {
             const base = `${appUrl}/api/appointments/action?id=${encodeURIComponent(a.id)}&token=${encodeURIComponent(a.action_token)}`;
             const formBase = `${appUrl}/action?id=${encodeURIComponent(a.id)}&token=${encodeURIComponent(a.action_token)}`;
+            const modeLabel = a.visit_mode === 'online' ? 'Video/Call' : 'In-Clinic';
             return `
               <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;">
-                <div style="font-size:15px;font-weight:700;color:#0f172a;">${escapeHtml(a.appointment_time)} — ${escapeHtml(a.patient_name)}</div>
+                <div style="font-size:15px;font-weight:700;color:#0f172a;">${escapeHtml(formatTime12h(a.appointment_time))} — ${escapeHtml(a.patient_name)} <span style="font-size:11px;color:#0f766e;font-weight:600;">(${escapeHtml(modeLabel)})</span></div>
                 <div style="font-size:13px;color:#475569;margin:4px 0 10px;">
-                  Phone: ${escapeHtml(a.phone || '-')} | Reason: ${escapeHtml(a.reason || 'Consultation')} | Status: <b>${escapeHtml(a.status)}</b>
+                  Phone: ${escapeHtml(a.phone || '-')} | Reason: ${escapeHtml(a.service_name || a.reason || 'Consultation')} | Status: <b>${escapeHtml(a.status)}</b>
                 </div>
                 <div>
                   ${actionBtn(`${base}&action=confirm`, 'Confirm', '#0f766e')}
@@ -104,10 +112,61 @@ export function buildDoctorDigestHtml(
   `;
 }
 
+export function buildDoctorNewBookingEmailHtml(clinic: Clinic, appt: Appointment): string {
+  const appUrl = getAppUrl();
+  const ref = getBookingRef(appt.id, appt.booking_ref);
+  const base = `${appUrl}/api/appointments/action?id=${encodeURIComponent(appt.id)}&token=${encodeURIComponent(appt.action_token)}`;
+  const formBase = `${appUrl}/action?id=${encodeURIComponent(appt.id)}&token=${encodeURIComponent(appt.action_token)}`;
+  const waHref = buildWhatsAppLink(
+    appt.phone,
+    `Namaste ${appt.patient_name}, ${clinic.name} se aapka appointment (Ref: ${ref}) ${appt.appointment_date} ko ${formatTime12h(appt.appointment_time)} baje mil gaya hai.`
+  );
+  const modeLabel = appt.visit_mode === 'online' ? 'Online / Video Consultation' : 'In-Clinic Visit';
+  const channelMap: Record<string, string> = {
+    whatsapp_booking: 'WhatsApp Booking Form',
+    email_booking: 'Email Booking Request',
+    public_booking: 'Online Booking Portal',
+  };
+  const channel = channelMap[appt.source] || 'Online Booking';
+
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:18px;background:#f8fafc;border-radius:12px;">
+      <div style="background:#0f766e;color:#fff;padding:14px 18px;border-radius:10px;">
+        <div style="font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.5px;">${escapeHtml(channel)}</div>
+        <h2 style="margin:4px 0 0;font-size:18px;">New Booking: ${escapeHtml(appt.patient_name)}</h2>
+      </div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:12px;font-size:13px;color:#334155;line-height:1.7;">
+        <b>Booking Ref:</b> ${escapeHtml(ref)}<br>
+        <b>Patient:</b> ${escapeHtml(appt.patient_name)}${appt.patient_age ? ` (${escapeHtml(appt.patient_age)}${appt.patient_gender ? ', ' + escapeHtml(appt.patient_gender) : ''})` : ''}<br>
+        <b>Phone:</b> ${escapeHtml(appt.phone || '-')}<br>
+        ${appt.email ? `<b>Email:</b> ${escapeHtml(appt.email)}<br>` : ''}
+        <b>Date &amp; Time:</b> ${escapeHtml(appt.appointment_date)} at ${escapeHtml(formatTime12h(appt.appointment_time))}<br>
+        <b>Visit Mode:</b> ${escapeHtml(modeLabel)}<br>
+        ${appt.service_name ? `<b>Service:</b> ${escapeHtml(appt.service_name)}<br>` : ''}
+        <b>Reason:</b> ${escapeHtml(appt.reason || 'Consultation')}<br>
+        ${appt.priority === 'urgent' ? `<b style="color:#dc2626;">Priority: URGENT</b><br>` : ''}
+      </div>
+      <div style="margin-top:14px;">
+        ${actionBtn(`${base}&action=confirm`, 'Confirm', '#0f766e')}
+        ${actionBtn(`${formBase}&action=reschedule`, 'Reschedule', '#2563eb')}
+        ${actionBtn(`${base}&action=cancel`, 'Cancel', '#dc2626')}
+        ${waHref ? actionBtn(waHref, 'WhatsApp Patient', '#16a34a') : ''}
+      </div>
+      <p style="margin-top:14px;font-size:12px;color:#64748b;">
+        <a href="${escapeHtml(appUrl)}/dashboard" style="color:#0f766e;font-weight:bold;">Open Clinic Dashboard</a>
+      </p>
+    </div>
+  `;
+}
+
 export function buildFollowUpEmailHtml(clinic: Clinic, appt: Appointment): string {
   const appUrl = getAppUrl();
   const bookUrl = `${appUrl}/book/${encodeURIComponent(clinic.slug)}`;
   const daysText = appt.follow_up_days ? `${appt.follow_up_days} days` : 'follow-up';
+  const clinicWa = buildWhatsAppLink(
+    clinic.whatsapp_number || clinic.phone,
+    `Namaste ${clinic.name}, mujhe apna follow-up appointment book karna hai (Patient: ${appt.patient_name}).`
+  );
 
   return `
     <div style="font-family:Arial,sans-serif;max-width:560px;padding:18px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -120,7 +179,8 @@ export function buildFollowUpEmailHtml(clinic: Clinic, appt: Appointment): strin
         Humare record ke hisaab se aap abhi tak follow-up ke liye visit nahi kar paye hain. Aapki health ke liye time par checkup zaroori hai.
       </p>
       <p style="margin:20px 0;">
-        <a href="${escapeHtml(bookUrl)}" style="background:#0f766e;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Appointment Book / Reschedule Karein</a>
+        ${actionBtn(bookUrl, 'Book / Reschedule Online', '#0f766e')}
+        ${clinicWa ? actionBtn(clinicWa, 'Book on WhatsApp', '#16a34a') : ''}
       </p>
       <p style="color:#0f172a;font-size:13px;">
         ${clinic.phone ? `Call / WhatsApp: <b>${escapeHtml(clinic.phone)}</b><br>` : ''}
@@ -134,19 +194,24 @@ export function buildFollowUpEmailHtml(clinic: Clinic, appt: Appointment): strin
 export function buildNoShowEmailHtml(clinic: Clinic, appt: Appointment): string {
   const appUrl = getAppUrl();
   const bookUrl = `${appUrl}/book/${encodeURIComponent(clinic.slug)}`;
+  const clinicWa = buildWhatsAppLink(
+    clinic.whatsapp_number || clinic.phone,
+    `Namaste ${clinic.name}, mera appointment miss ho gaya tha (${appt.appointment_date}). Kya naya slot book ho sakta hai?`
+  );
 
   return `
     <div style="font-family:Arial,sans-serif;max-width:560px;padding:18px;border:1px solid #e2e8f0;border-radius:12px;">
       <h2 style="color:#2563eb;margin-top:0;">We Missed You Today!</h2>
       <p style="color:#334155;font-size:14px;line-height:1.6;">Namaste <b>${escapeHtml(appt.patient_name)}</b>,</p>
       <p style="color:#334155;font-size:14px;line-height:1.6;">
-        Aapka appointment <b>${escapeHtml(appt.appointment_date)} (${escapeHtml(appt.appointment_time)})</b> ko <b>${escapeHtml(clinic.name)}</b> me scheduled tha, lekin aap visit nahi kar paye.
+        Aapka appointment <b>${escapeHtml(appt.appointment_date)} (${escapeHtml(formatTime12h(appt.appointment_time))})</b> ko <b>${escapeHtml(clinic.name)}</b> me scheduled tha, lekin aap visit nahi kar paye.
       </p>
       <p style="color:#334155;font-size:14px;line-height:1.6;">
         Koi baat nahi — aap apni suvidha ke hisaab se naya slot 1 click me book kar sakte hain:
       </p>
       <p style="margin:20px 0;">
-        <a href="${escapeHtml(bookUrl)}" style="background:#0f766e;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Reschedule Appointment</a>
+        ${actionBtn(bookUrl, 'Reschedule Online', '#0f766e')}
+        ${clinicWa ? actionBtn(clinicWa, 'Book on WhatsApp', '#16a34a') : ''}
       </p>
       <p style="color:#0f172a;font-size:13px;">
         ${clinic.phone ? `Call / WhatsApp: <b>${escapeHtml(clinic.phone)}</b><br>` : ''}
@@ -158,18 +223,60 @@ export function buildNoShowEmailHtml(clinic: Clinic, appt: Appointment): string 
 }
 
 export function buildStatusEmailHtml(clinic: Clinic, appt: Appointment, label: string): string {
+  const appUrl = getAppUrl();
+  const ref = getBookingRef(appt.id, appt.booking_ref);
+  const modeLabel = appt.visit_mode === 'online' ? 'Online / Video Consultation' : 'In-Clinic Visit';
+  const showPatientActions = !['Completed', 'Cancelled'].includes(appt.status);
+
+  const rescheduleUrl = `${appUrl}/action?id=${encodeURIComponent(appt.id)}&token=${encodeURIComponent(appt.action_token)}&action=reschedule&by=patient`;
+  const cancelUrl = `${appUrl}/api/appointments/action?id=${encodeURIComponent(appt.id)}&token=${encodeURIComponent(appt.action_token)}&action=cancel&by=patient`;
+  const trackUrl = `${appUrl}/my-appointments?ref=${encodeURIComponent(ref)}`;
+  const calUrl = buildGoogleCalendarUrl({
+    title: `Appointment: ${clinic.name} (${clinic.doctor_name})`,
+    date: appt.appointment_date,
+    time: appt.appointment_time,
+    durationMins: clinic.slot_duration || 30,
+    details: `Booking Ref: ${ref}\nMode: ${modeLabel}\nReason: ${appt.reason || 'Consultation'}`,
+    location: appt.visit_mode === 'online' ? 'Online / Video Call' : clinic.address || clinic.name,
+  });
+  const waClinicUrl = buildWhatsAppLink(
+    clinic.whatsapp_number || clinic.phone,
+    `Namaste ${clinic.name}, mera appointment Ref: ${ref} (${appt.appointment_date} at ${formatTime12h(appt.appointment_time)}) ke baare me baat karni thi.`
+  );
+
   return `
-    <div style="font-family:Arial,sans-serif;max-width:560px;padding:18px;border:1px solid #e2e8f0;border-radius:12px;">
-      <h2 style="color:#0f766e;margin-top:0;">${escapeHtml(clinic.name)} — ${escapeHtml(label)}</h2>
-      <p style="color:#334155;font-size:14px;">Namaste <b>${escapeHtml(appt.patient_name)}</b>,</p>
-      <div style="background:#f1f5f9;padding:12px;border-radius:8px;font-size:14px;color:#0f172a;line-height:1.6;">
+    <div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;padding:18px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;">
+      <div style="background:#0f766e;color:#fff;padding:16px 18px;border-radius:10px;margin-bottom:14px;">
+        <div style="font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.6px;">Booking Ref: ${escapeHtml(ref)}</div>
+        <h2 style="margin:4px 0 0;font-size:20px;">${escapeHtml(clinic.name)} — ${escapeHtml(label)}</h2>
+      </div>
+      <p style="color:#334155;font-size:14px;margin:0 0 12px;">Namaste <b>${escapeHtml(appt.patient_name)}</b>,</p>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:14px;border-radius:10px;font-size:14px;color:#0f172a;line-height:1.7;">
         <b>Status:</b> ${escapeHtml(appt.status)}<br>
         <b>Date:</b> ${escapeHtml(appt.appointment_date)}<br>
-        <b>Time:</b> ${escapeHtml(appt.appointment_time)}<br>
+        <b>Time:</b> ${escapeHtml(formatTime12h(appt.appointment_time))}<br>
+        <b>Visit Mode:</b> ${escapeHtml(modeLabel)}<br>
+        ${appt.service_name ? `<b>Service:</b> ${escapeHtml(appt.service_name)}<br>` : ''}
+        ${clinic.consultation_fee ? `<b>Consultation Fee:</b> ₹${escapeHtml(clinic.consultation_fee)}<br>` : ''}
+        <b>Doctor:</b> ${escapeHtml(clinic.doctor_name)}<br>
         ${clinic.phone ? `<b>Clinic Phone:</b> ${escapeHtml(clinic.phone)}<br>` : ''}
         ${clinic.address ? `<b>Address:</b> ${escapeHtml(clinic.address)}` : ''}
       </div>
-      <p style="font-size:12px;color:#64748b;margin-top:14px;">Kisi bhi change ke liye clinic par call ya reply karein.</p>
+      ${
+        showPatientActions
+          ? `
+        <div style="margin-top:16px;">
+          ${calUrl ? actionBtn(calUrl, 'Add to Calendar', '#0f766e') : ''}
+          ${actionBtn(rescheduleUrl, 'Reschedule', '#2563eb')}
+          ${actionBtn(cancelUrl, 'Cancel', '#dc2626')}
+          ${waClinicUrl ? actionBtn(waClinicUrl, 'WhatsApp Clinic', '#16a34a') : ''}
+        </div>
+      `
+          : ''
+      }
+      <p style="font-size:12px;color:#64748b;margin-top:16px;border-top:1px solid #f1f5f9;padding-top:12px;">
+        Apni saari appointments track karein: <a href="${escapeHtml(trackUrl)}" style="color:#0f766e;font-weight:bold;">My Appointments Portal</a>
+      </p>
     </div>
   `;
 }
@@ -221,7 +328,7 @@ export function buildMonthlyRoiEmailHtml(clinic: Clinic, stats: MonthlyRoiStats)
             <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#059669;">${stats.completedVisits}</td>
           </tr>
           <tr>
-            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Direct GMB Online Bookings</td>
+            <td style="padding:10px;border-bottom:1px solid #f1f5f9;color:#475569;">Online Bookings (Portal / WA / Email)</td>
             <td style="padding:10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#2563eb;">${stats.gmbBookings}</td>
           </tr>
           <tr>

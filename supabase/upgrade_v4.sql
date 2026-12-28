@@ -1,0 +1,89 @@
+-- ClinicFlow v4 Enterprise Upgrade SQL (Hospitals, Departments, Multi-Doctor, OPD Tokens & Privacy Consent)
+-- Run ONCE in Supabase Dashboard -> SQL Editor (Safe to re-run; uses IF NOT EXISTS)
+
+-- 1. Hospital & Organization Profile columns on clinics
+alter table public.clinics
+  add column if not exists city text default '',
+  add column if not exists organization_type text not null default 'clinic',
+  add column if not exists accreditation text default '',
+  add column if not exists emergency_phone text default '',
+  add column if not exists total_beds integer not null default 0,
+  add column if not exists parking_available boolean not null default false,
+  add column if not exists ambulance_available boolean not null default false,
+  add column if not exists insurance_accepted boolean not null default false,
+  add column if not exists languages_spoken text default 'English, Hindi',
+  add column if not exists brand_color text not null default 'teal';
+
+-- 2. Departments Table (for Hospitals & Polyclinics — e.g. Cardiology, Pediatrics, Dental, Ortho)
+create table if not exists public.departments (
+  id uuid primary key default gen_random_uuid(),
+  clinic_id uuid not null references public.clinics(id) on delete cascade,
+  name text not null,
+  head_doctor text default '',
+  floor_wing text default '',
+  description text default '',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_departments_clinic on public.departments(clinic_id);
+alter table public.departments enable row level security;
+
+drop policy if exists "Super admin manages departments" on public.departments;
+create policy "Super admin manages departments" on public.departments
+  for all using (public.current_user_role() = 'super_admin')
+  with check (public.current_user_role() = 'super_admin');
+
+drop policy if exists "Clinic staff manages own departments" on public.departments;
+create policy "Clinic staff manages own departments" on public.departments
+  for all using (clinic_id = public.current_user_clinic_id())
+  with check (clinic_id = public.current_user_clinic_id());
+
+-- 3. Doctors Roster Table (Multi-Doctor scheduling per Hospital / Clinic)
+create table if not exists public.doctors (
+  id uuid primary key default gen_random_uuid(),
+  clinic_id uuid not null references public.clinics(id) on delete cascade,
+  department_id uuid references public.departments(id) on delete set null,
+  name text not null,
+  qualification text default '',
+  specialty text default '',
+  experience_years integer not null default 0,
+  consultation_fee integer not null default 500,
+  languages text default 'English, Hindi',
+  available_days text default 'Mon, Tue, Wed, Thu, Fri, Sat',
+  open_time text default '09:30',
+  close_time text default '18:00',
+  slot_duration integer not null default 20,
+  allow_online boolean not null default true,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_doctors_clinic on public.doctors(clinic_id);
+create index if not exists idx_doctors_department on public.doctors(department_id);
+alter table public.doctors enable row level security;
+
+drop policy if exists "Super admin manages doctors" on public.doctors;
+create policy "Super admin manages doctors" on public.doctors
+  for all using (public.current_user_role() = 'super_admin')
+  with check (public.current_user_role() = 'super_admin');
+
+drop policy if exists "Clinic staff manages own doctors" on public.doctors;
+create policy "Clinic staff manages own doctors" on public.doctors
+  for all using (clinic_id = public.current_user_clinic_id())
+  with check (clinic_id = public.current_user_clinic_id());
+
+-- 4. Hospital & DPDP Privacy Consent columns on appointments
+alter table public.appointments
+  add column if not exists department_id uuid references public.departments(id) on delete set null,
+  add column if not exists department_name text default '',
+  add column if not exists doctor_id uuid references public.doctors(id) on delete set null,
+  add column if not exists doctor_name text default '',
+  add column if not exists token_number text default '',
+  add column if not exists consent_given boolean not null default false,
+  add column if not exists consent_at timestamptz;
+
+create index if not exists idx_appointments_doctor_date
+  on public.appointments(clinic_id, doctor_id, appointment_date);
+create index if not exists idx_appointments_department
+  on public.appointments(clinic_id, department_id);

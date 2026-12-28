@@ -29,7 +29,9 @@ export default function RoiReportTab({ clinic, appointments, onNotify }: Props) 
   const rows = appointments.filter((a) => (a.appointment_date || '').startsWith(month));
   const total = rows.length;
   const completed = rows.filter((a) => a.status === 'Completed').length;
-  const gmbBookings = rows.filter((a) => a.source === 'public_booking').length;
+  const gmbBookings = rows.filter((a) =>
+    ['public_booking', 'whatsapp_booking', 'email_booking'].includes(a.source)
+  ).length;
   const ocrEntries = rows.filter((a) => a.source === 'ocr').length;
   const manualEntries = rows.filter((a) => a.source === 'manual').length;
   const recoveredFollowUps = rows.filter((a) => a.patient_visited_followup).length;

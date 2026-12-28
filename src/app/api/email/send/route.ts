@@ -84,7 +84,9 @@ export async function POST(req: Request) {
 
       const monthRows = (all || []).filter((a) => (a.appointment_date || '').startsWith(selectedMonth));
       const completedVisits = monthRows.filter((a) => a.status === 'Completed').length;
-      const gmbBookings = monthRows.filter((a) => a.source === 'public_booking').length;
+      const gmbBookings = monthRows.filter((a) =>
+        ['public_booking', 'whatsapp_booking', 'email_booking'].includes(a.source)
+      ).length;
       const ocrEntries = monthRows.filter((a) => a.source === 'ocr').length;
       const recoveredFollowUps = monthRows.filter((a) => a.patient_visited_followup).length;
       const reviewsSent = monthRows.filter((a) => a.review_sent).length;
