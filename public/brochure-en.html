@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicFlow Pro — English Brochure &amp; User Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+      line-height: 1.6;
+      padding: 20px;
+    }
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, .25);
+    }
+    .toolbar button, .toolbar a {
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #052e2b;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .toolbar a.secondary {
+      background: rgba(255,255,255,.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    .page {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, .14);
+      page-break-after: always;
+    }
+    .hero {
+      background: radial-gradient(at 15% 20%, rgba(13, 148, 136, 0.92), transparent 55%),
+                  radial-gradient(at 85% 15%, rgba(79, 70, 229, 0.88), transparent 52%),
+                  #0b1f3a;
+      color: #fff;
+      padding: 44px 42px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, .22);
+      border: 1px solid rgba(52, 211, 153, .45);
+      color: #a7f3d0;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 36px; line-height: 1.2; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em; }
+    .hero p { font-size: 15px; color: #e2e8f0; max-width: 700px; }
+    .body { padding: 34px 42px; }
+    h2 {
+      font-size: 21px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 3px solid #0d9488;
+      display: inline-block;
+    }
+    h3 { font-size: 15px; font-weight: 800; color: #0f766e; margin-bottom: 4px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, .1);
+    }
+    .card.teal { background: #f0fdfa; border-color: #99f6e4; }
+    .card.indigo { background: #eef2ff; border-color: #c7d2fe; }
+    .card.amber { background: #fffbeb; border-color: #fde68a; }
+    .card.rose { background: #fff1f2; border-color: #fecdd3; }
+    .card.emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .card p, .card li { font-size: 12.5px; color: #334155; }
+    .steps { display: grid; gap: 12px; margin-top: 14px; }
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 13px 16px;
+      background: #f8fafc;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d9488, #4f46e5);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 6px 12px -4px rgba(13, 148, 136, 0.45);
+    }
+    .demo-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      border-radius: 18px;
+      padding: 22px 26px;
+      margin-top: 22px;
+      box-shadow: 0 12px 28px -10px rgba(15, 23, 42, .45);
+    }
+    .demo-box a { color: #5eead4; font-weight: 700; word-break: break-all; text-decoration: none; }
+    .demo-box a:hover { text-decoration: underline; }
+    .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; font-size: 13px; }
+    .cred {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .cred code { color: #6ee7b7; font-size: 13.5px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
+    th { background: #0f766e; color: #fff; font-weight: 700; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+    .kpi {
+      border-radius: 12px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.2);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .kpi strong { display: block; font-size: 18px; color: #6ee7b7; }
+    .kpi span { font-size: 10px; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.4px; }
+    .footer-strip {
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 15px 42px;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .grid-3, .grid-2, .demo-grid, .kpi-strip { grid-template-columns: 1fr; }
+      .hero, .body { padding: 26px 20px; }
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .page { box-shadow: none; margin: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div><strong>ClinicFlow Pro</strong> — Official English Brochure &amp; User Guide</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="secondary" href="/">← Open Live App</a>
+      <a class="secondary" href="/brochure.html">हिंदी संस्करण</a>
+      <button onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- PAGE 1: COVER & OVERVIEW -->
+  <section class="page">
+    <div class="hero">
+      <div class="badge">Next-Gen Healthcare SaaS • Hospitals, Polyclinics &amp; Clinics</div>
+      <h1>ClinicFlow Pro<br />Smart Appointment &amp; OPD Platform</h1>
+      <p>
+        Let patients book appointments effortlessly via <strong>Online Portal, WhatsApp, and Email</strong> —
+        while hospitals and doctors gain a <strong>3D Modern Dashboard, Live Lobby TV Token Display,
+        Multi-Doctor Scheduling, AI Register Photo OCR, Automated Follow-Ups, and Enterprise Security.</strong>
+      </p>
+      <div class="kpi-strip">
+        <div class="kpi"><strong>3-Way</strong><span>Web / WA / Email</span></div>
+        <div class="kpi"><strong>100%</strong><span>RLS Data Isolation</span></div>
+        <div class="kpi"><strong>Live TV</strong><span>OPD Token Board</span></div>
+        <div class="kpi"><strong>DPDP</strong><span>Consent &amp; Audit</span></div>
+      </div>
+    </div>
+    <div class="body">
+      <h2>Who Is ClinicFlow Pro Built For?</h2>
+      <div class="grid-3">
+        <div class="card teal">
+          <h3>Multi-Specialty Hospitals</h3>
+          <p>Separate departments (Cardiology, Pediatrics, Ortho), multi-doctor schedules, 24×7 emergency desk, bed counts, cashless TPA badges, and live waiting-room TV displays.</p>
+        </div>
+        <div class="card indigo">
+          <h3>Clinics &amp; Polyclinics</h3>
+          <p>Dedicated booking link (<code>/book/slug</code>), WhatsApp &amp; email bookings, custom slot durations, leave/break blocking, and print-ready reception QR posters.</p>
+        </div>
+        <div class="card emerald">
+          <h3>Patients &amp; Families</h3>
+          <p>Zero-login 30-second slot booking, instant OPD queue token, printable appointment slip, Google Calendar / .ics export, and self-service rescheduling.</p>
+        </div>
+      </div>
+
+      <div class="demo-box">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#5eead4;font-weight:800;">Live Demo Links &amp; Test Credentials</div>
+        <div class="demo-grid">
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">Main Website &amp; Booking Directory</div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app" target="_blank">clinicflow-saas-pi.vercel.app</a></div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app/clinics" target="_blank">/clinics</a> • <a href="https://clinicflow-saas-pi.vercel.app/book/apex-hospital" target="_blank">/book/apex-hospital</a></div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">Live Lobby TV Token Display</div>
+            <div><a href="https://clinicflow-saas-pi.vercel.app/queue/apex-hospital" target="_blank">/queue/apex-hospital</a></div>
+            <div style="font-size:11px;color:#cbd5e1;">Auto-refreshes every 15s • Fullscreen TV mode</div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">Demo Doctor Panel Login (/login)</div>
+            <div>Email: <code>demo@apexhospital.in</code></div>
+            <div>Password: <code>Demo@12345</code></div>
+          </div>
+          <div class="cred">
+            <div style="color:#94a3b8;font-size:11px;">Patient Tracking Demo (/my-appointments)</div>
+            <div>Mobile: <code>9999900001</code></div>
+            <div>Refs: <code>CF-DEMO01</code>, <code>CF-DEMO02</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>ClinicFlow Pro • Hospitals &amp; Clinics Platform</span>
+      <span>Page 1 of 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 2: PATIENT GUIDE -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">Patient Quick-Start Guide</div>
+      <h1 style="font-size:28px;">How Patients Book &amp; Manage Appointments</h1>
+      <p>No account creation or app download required — book a verified OPD slot in under 60 seconds.</p>
+    </div>
+    <div class="body">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Browse Hospitals &amp; Clinics</h3>
+            <p>Visit <code>/clinics</code> and search by facility name, city, doctor, or specialty. Filter instantly by <em>Hospitals, Clinics, Polyclinics, Diagnostics, Video Consult,</em> or <em>24×7 Emergency</em>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Choose Department, Doctor &amp; Visit Mode</h3>
+            <p>Select your department (e.g., Cardiology, Dental, Pediatrics) and preferred doctor to see qualifications, fees, and timings. Choose <strong>In-Clinic / OPD</strong> or <strong>Video / Call Consultation</strong>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Pick a Live Date &amp; Time Slot</h3>
+            <p>Browse real-time Morning, Afternoon, and Evening slots. Already-booked slots and doctor leave blocks are automatically disabled to prevent double-booking.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>
+            <h3>Enter Patient Details &amp; Privacy Consent</h3>
+            <p>Provide name, mobile/WhatsApp number, optional email, age/gender, and brief symptoms. Check the <strong>DPDP Privacy &amp; Consent</strong> box to authorize appointment updates.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div>
+            <h3>Confirm via Online, WhatsApp, or Email</h3>
+            <p>Click <strong>Confirm Appointment</strong> for an instant OPD token &amp; email slip, <strong>Book &amp; Send via WhatsApp</strong> to message the hospital desk directly, or <strong>Book &amp; Send via Email</strong>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">6</div>
+          <div>
+            <h3>OPD Slip, Calendar &amp; Self-Service</h3>
+            <p>Download your <strong>.ics</strong> calendar invite, add to Google Calendar, print your <strong>OPD Queue Token Slip</strong>, or visit <code>/my-appointments</code> anytime to reschedule or cancel.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card emerald" style="margin-top:20px;">
+        <h3>Direct Link Sharing Tip</h3>
+        <p>Clinics and hospitals can place <code>/book/&lt;your-slug&gt;</code> on Google Business Profile, Instagram bio, website buttons, and WhatsApp auto-replies for 24×7 automated bookings.</p>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>Emergency Notice: For medical emergencies, please call 108 / 112 immediately.</span>
+      <span>Page 2 of 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 3: DOCTOR & STAFF PANEL GUIDE -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">Doctor &amp; Hospital Staff Manual</div>
+      <h1 style="font-size:28px;">Using the 3D Professional English Dashboard</h1>
+      <p>Sign in at <code>/login</code> to access your isolated facility dashboard with all 8 operational modules.</p>
+    </div>
+    <div class="body">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%;">Dashboard Module</th>
+            <th>Capabilities &amp; How Staff Uses It</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Today &amp; Follow-Ups</strong></td>
+            <td>Real-time KPI cards, today’s appointments list with <strong>Print Schedule</strong>, overdue follow-up reminders, missed-visit recovery (No-Show), and upcoming bookings.</td>
+          </tr>
+          <tr>
+            <td><strong>Live OPD Queue</strong></td>
+            <td>View the <em>Currently Serving</em> token and waiting queue. Use 1-click <strong>Call / Confirm</strong>, <strong>Complete Visit</strong>, <strong>Skip</strong>, or <strong>Open Lobby TV Display</strong> for waiting-room screens.</td>
+          </tr>
+          <tr>
+            <td><strong>Add / Photo Scan (AI)</strong></td>
+            <td>Upload or capture a photo of a paper OPD register or prescription. <strong>Gemini AI OCR</strong> extracts patient name, phone, date, time, and reason to auto-fill the form.</td>
+          </tr>
+          <tr>
+            <td><strong>All Patients + CSV</strong></td>
+            <td>Search and filter all patient records by name, phone, email, or status. View full patient visit history and click <strong>Export CSV</strong> for Excel/billing reports.</td>
+          </tr>
+          <tr>
+            <td><strong>Depts &amp; Doctors</strong></td>
+            <td>Create hospital departments (with floor/wing &amp; head doctor) and manage individual doctors with separate fees, qualifications, timings, and video consultation toggles.</td>
+          </tr>
+          <tr>
+            <td><strong>QR Posters</strong></td>
+            <td>Auto-generated high-resolution PNG posters for <strong>Scan to Book Appointment</strong> and <strong>Scan to Leave a Google Review</strong> — ready to print for reception desks.</td>
+          </tr>
+          <tr>
+            <td><strong>ROI Report</strong></td>
+            <td>Monthly performance dashboard showing completed visits, online bookings (Web/WhatsApp/Email), recovered follow-ups, review requests, and estimated revenue impact.</td>
+          </tr>
+          <tr>
+            <td><strong>Settings &amp; Slots</strong></td>
+            <td>Configure clinic/hospital branding color, WhatsApp number, timings, services, 24×7 emergency helpline, ambulance/parking/TPA badges, and block holidays or breaks.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card amber">
+          <h3>Daily Automated Doctor Digest</h3>
+          <p>Every morning, doctors and assistants receive an email listing today’s appointments and overdue follow-ups with 1-click <strong>Confirm / Reschedule / Cancel / Done</strong> action links.</p>
+        </div>
+        <div class="card rose">
+          <h3>Automated Follow-Ups &amp; Reviews</h3>
+          <p>System tracks custom follow-up intervals (e.g. 15 days), flags missed visits for recovery, and sends 1-click Google Review requests after completed appointments.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>Doctor Login: /login • Super Admin Panel: /admin</span>
+      <span>Page 3 of 4</span>
+    </div>
+  </section>
+
+  <!-- PAGE 4: SECURITY, PRIVACY & ONBOARDING -->
+  <section class="page">
+    <div class="hero" style="padding:32px 42px;">
+      <div class="badge">Security, Privacy &amp; Onboarding</div>
+      <h1 style="font-size:28px;">Enterprise Data Safety &amp; 4-Step Launch</h1>
+      <p>Built with strict tenant isolation, encryption, rate limiting, and DPDP Act 2023-aligned privacy controls.</p>
+    </div>
+    <div class="body">
+      <div class="grid-2">
+        <div class="card emerald">
+          <h3>Strict Tenant Isolation (RLS)</h3>
+          <p>PostgreSQL Row Level Security isolates every hospital and clinic. Staff at Facility A can never view or modify patients, doctors, or logs belonging to Facility B.</p>
+        </div>
+        <div class="card indigo">
+          <h3>TLS Encryption &amp; Security Headers</h3>
+          <p>All traffic runs over HTTPS/TLS with HSTS, X-Frame-Options (DENY), XSS sanitization, nosniff headers, and sliding-window API rate limiting against spam/bots.</p>
+        </div>
+        <div class="card teal">
+          <h3>Cryptographic Action Tokens</h3>
+          <p>Self-service reschedule and cancel links use 144-bit random tokens so patients can update only their own appointment securely without exposing other records.</p>
+        </div>
+        <div class="card amber">
+          <h3>DPDP Consent &amp; Audit Logs</h3>
+          <p>Every online booking logs timestamped privacy consent, and all staff actions (bookings, updates, emails, cancellations) are recorded in <code>activity_logs</code>.</p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:26px;">4-Step Hospital &amp; Clinic Onboarding</h2>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div><strong>Create Facility &amp; Logins:</strong> Super Admin opens <code>/admin</code>, creates the hospital/clinic, and generates separate Doctor &amp; Reception logins.</div></div>
+        <div class="step"><div class="step-num">2</div><div><strong>Configure Branding &amp; Timings:</strong> Update facility type, theme color, WhatsApp number, services, emergency helpline, and blocked dates inside <em>Settings &amp; Slots</em>.</div></div>
+        <div class="step"><div class="step-num">3</div><div><strong>Add Departments &amp; Doctors:</strong> Hospitals add departments and doctor rosters in <em>Depts &amp; Doctors</em> to enable filtered multi-doctor booking.</div></div>
+        <div class="step"><div class="step-num">4</div><div><strong>Go Live &amp; Promote:</strong> Print QR Posters for reception, link <code>/book/slug</code> on Google Business Profile, and open <code>/queue/slug</code> on your waiting-room TV.</div></div>
+      </div>
+
+      <div class="card" style="margin-top:20px;text-align:center;">
+        <p style="font-size:13px;color:#334155;">
+          Review compliance &amp; documentation anytime:
+          <a href="https://clinicflow-saas-pi.vercel.app/security" target="_blank" style="color:#0f766e;font-weight:700;">/security</a> •
+          <a href="https://clinicflow-saas-pi.vercel.app/privacy" target="_blank" style="color:#0f766e;font-weight:700;">/privacy</a> •
+          <a href="https://clinicflow-saas-pi.vercel.app/terms" target="_blank" style="color:#0f766e;font-weight:700;">/terms</a>
+        </p>
+      </div>
+    </div>
+    <div class="footer-strip">
+      <span>ClinicFlow Pro • Secure Multi-Tenant Healthcare Platform</span>
+      <span>Page 4 of 4</span>
+    </div>
+  </section>
+</body>
+</html>
